@@ -2280,7 +2280,7 @@ bool CMaterialSystem::OverrideConfig( const MaterialSystem_Config_t &_config, bo
 	bool bRedownloadTextures = false;
     bool recomputeSnapshots = false;
 	bool dxSupportLevelChanged = false;
-	bool bReloadMaterials = pomChanged;
+	bool bReloadMaterials = false;
 	bool bResetAnisotropy = false;
 	bool bSetStandardVertexShaderConstants = false;
 	bool bMonitorGammaChanged = false;
@@ -2623,6 +2623,23 @@ bool CMaterialSystem::OverrideConfig( const MaterialSystem_Config_t &_config, bo
 			Warning( "mat_debugalttab: ReloadMaterials\n" );
 		}
 		ReloadMaterials();
+	}
+	else if ( pomChanged && !recomputeSnapshots )
+	{
+		// POM only changes shader selection. Keep the textures and model
+		// meshes resident, and leave materials without height maps alone.
+		Flush( false );
+		for ( MaterialHandle_t i = FirstMaterial(); i != InvalidMaterial(); i = NextMaterial( i ) )
+		{
+			IMaterialInternal *material = GetMaterialInternal( i );
+			if ( !material->IsPrecached() )
+				continue;
+
+			bool found = false;
+			IMaterialVar *height = material->FindVar( "$heightmap", &found, false );
+			if ( found && height->IsTexture() )
+				material->RecomputeStateSnapshots();
+		}
 	}
 
 	// 360 does not support various configuration changes and cannot reload textures
