@@ -12,6 +12,8 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+extern ConVar r_bloom_ng_blurrad;
+
 BEGIN_VS_SHADER_FLAGS( BlurFilterY, "Help for BlurFilterY", SHADER_NOT_EDITABLE )
 	BEGIN_SHADER_PARAMS
         SHADER_PARAM( BLOOMAMOUNT, SHADER_PARAM_TYPE_FLOAT, "1.0", "" )
@@ -91,7 +93,7 @@ BEGIN_VS_SHADER_FLAGS( BlurFilterY, "Help for BlurFilterY", SHADER_NOT_EDITABLE 
 			// The temp buffer is 1/4 back buffer size
 			ITexture *src_texture = params[BASETEXTURE]->GetTextureValue();
 			int height = src_texture->GetActualWidth();
-			float dY = 1.0f / height;
+			float dY = r_bloom_ng_blurrad.GetFloat() / height;
 //			dY *= 0.4;
 			float v[4];
 

@@ -1,4 +1,6 @@
-// STATIC: "TAKE_AVG"		"0..1"
+// DYNAMIC: "TAKE_AVG"		"0..1"
+
+float4 multiplier : register( c0 );
 
 sampler2D FBSampler		: register( s0 );
 sampler2D BloomSampler	: register( s1 );
@@ -13,5 +15,9 @@ float4 main( PS_INPUT i ) : COLOR
 {
 	float3 fb = tex2D( FBSampler, i.fbTexCoord ).rgb;
 	float3 bloom = tex2D( BloomSampler, i.bloomTexCoord ).rgb;
+#if TAKE_AVG
 	return float4( ( fb + bloom ) * 0.5f, 1.0f );
+#else
+	return float4( fb + bloom, 1.0f ) * multiplier;
+#endif
 }

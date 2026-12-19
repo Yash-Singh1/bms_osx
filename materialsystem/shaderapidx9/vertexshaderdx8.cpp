@@ -3990,6 +3990,11 @@ void CShaderManager::SetPixelShader( PixelShader_t shader )
 	pshDebugIndex = (pshDebugIndex + 1) % MAX_SHADER_HISTORY;
 	Q_strncpy( pshDebugName[pshDebugIndex], m_ShaderSymbolTable.String( pshLookup.m_Name ), sizeof( pshDebugName[0] ) );
 #endif
+	// The stable blurcombine shader has only the averaging variant. In
+	// the December VCS that same variant moved to dynamic index 1.
+	if ( pshIndex == 1 && pshLookup.m_ShaderStaticCombos.m_nCount == 1 &&
+		!V_stricmp( m_ShaderSymbolTable.String( pshLookup.m_Name ), "blurcombine_ps30" ) )
+		pshIndex = 0;
 	HardwareShader_t dxshader = pshLookup.m_ShaderStaticCombos.m_pHardwareShaders[pshIndex];
 #endif
 

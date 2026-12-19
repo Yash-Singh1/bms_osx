@@ -123,6 +123,7 @@ CThreadFastMutex g_MatSysMutex;
 struct MaterialSystem_Config_Internal_t
 {
 	int r_waterforceexpensive;
+	bool pomEnabled;
 };
 MaterialSystem_Config_Internal_t g_config_internal;
 #endif
@@ -2257,7 +2258,17 @@ void CMaterialSystem::WriteConfigIntoConVars( const MaterialSystem_Config_t &con
 bool CMaterialSystem::OverrideConfig( const MaterialSystem_Config_t &_config, bool forceUpdate )
 {
 	Assert( m_bGeneratedConfig );
-	if ( memcmp( &_config, &g_config, sizeof(_config) ) == 0 )
+	// POM changes static shader combinations even when video settings stay the same.
+#ifndef _X360
+	ConVarRef pom( "r_pom_enabled", true );
+	MaterialSystem_Config_Internal_t config_internal;
+	config_internal.r_waterforceexpensive = r_waterforceexpensive.GetInt();
+	config_internal.pomEnabled = pom.IsValid() && pom.GetBool();
+	const bool pomChanged = config_internal.pomEnabled != g_config_internal.pomEnabled;
+#else
+	const bool pomChanged = false;
+#endif
+	if ( !pomChanged && memcmp( &_config, &g_config, sizeof(_config) ) == 0 )
 	{
 		return false;
 	}
@@ -2269,19 +2280,13 @@ bool CMaterialSystem::OverrideConfig( const MaterialSystem_Config_t &_config, bo
 	bool bRedownloadTextures = false;
     bool recomputeSnapshots = false;
 	bool dxSupportLevelChanged = false;
-	bool bReloadMaterials = false;
+	bool bReloadMaterials = pomChanged;
 	bool bResetAnisotropy = false;
 	bool bSetStandardVertexShaderConstants = false;
 	bool bMonitorGammaChanged = false;
 	bool bVideoModeChange = false;
 	bool bResetTextureFilter = false;
 	bool bForceAltTab = false;
-
-	// internal config settings
-#ifndef _X360
-	MaterialSystem_Config_Internal_t config_internal;
-	config_internal.r_waterforceexpensive = r_waterforceexpensive.GetInt();
-#endif
 
 	if ( !g_pShaderDevice->IsUsingGraphics() )
 	{
@@ -2602,7 +2607,7 @@ bool CMaterialSystem::OverrideConfig( const MaterialSystem_Config_t &_config, bo
 	// 360 does not support various configuration changes and cannot reload materials
 	if ( !IsX360() )
 	{
-		if ( bResetAnisotropy || recomputeSnapshots || bRedownloadLightmaps ||
+		if ( pomChanged || recomputeSnapshots || bRedownloadLightmaps ||
 			bRedownloadTextures || bResetAnisotropy || bVideoModeChange ||
 			bSetStandardVertexShaderConstants || bResetTextureFilter )
 		{

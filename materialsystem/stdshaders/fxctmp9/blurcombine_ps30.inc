@@ -1,6 +1,23 @@
 #include "shaderlib/cshader.h"
 class blurcombine_ps30_Static_Index
 {
+public:
+	blurcombine_ps30_Static_Index( IShaderShadow *pShaderShadow, IMaterialVar **params )
+	{
+	}
+	int GetIndex()
+	{
+		// Asserts to make sure that we aren't using any skipped combinations.
+		// Asserts to make sure that we are setting all of the combination vars.
+#ifdef _DEBUG
+#endif // _DEBUG
+		return 0;
+	}
+};
+#define shaderStaticTest_blurcombine_ps30 0
+
+class blurcombine_ps30_Dynamic_Index
+{
 private:
 	int m_nTAKE_AVG;
 #ifdef _DEBUG
@@ -23,7 +40,7 @@ public:
 #endif
 	}
 public:
-	blurcombine_ps30_Static_Index( IShaderShadow *pShaderShadow, IMaterialVar **params )
+	blurcombine_ps30_Dynamic_Index( IShaderDynamicAPI *pShaderAPI )
 	{
 #ifdef _DEBUG
 		m_bTAKE_AVG = false;
@@ -35,37 +52,20 @@ public:
 		// Asserts to make sure that we aren't using any skipped combinations.
 		// Asserts to make sure that we are setting all of the combination vars.
 #ifdef _DEBUG
-		bool bAllStaticVarsDefined = m_bTAKE_AVG;
-		Assert( bAllStaticVarsDefined );
+		bool bAllDynamicVarsDefined = m_bTAKE_AVG;
+		Assert( bAllDynamicVarsDefined );
 #endif // _DEBUG
 		return ( 1 * m_nTAKE_AVG ) + 0;
 	}
 };
-#define shaderStaticTest_blurcombine_ps30 psh_forgot_to_set_static_TAKE_AVG + 0
-class blurcombine_ps30_Dynamic_Index
-{
-public:
-	blurcombine_ps30_Dynamic_Index( IShaderDynamicAPI *pShaderAPI )
-	{
-	}
-	int GetIndex()
-	{
-		// Asserts to make sure that we aren't using any skipped combinations.
-		// Asserts to make sure that we are setting all of the combination vars.
-#ifdef _DEBUG
-#endif // _DEBUG
-		return 0;
-	}
-};
-#define shaderDynamicTest_blurcombine_ps30 0
-
-static const ShaderComboInformation_t s_StaticComboArray_blurcombine_ps30[1] = 
+#define shaderDynamicTest_blurcombine_ps30 psh_forgot_to_set_dynamic_TAKE_AVG + 0
+static const ShaderComboInformation_t s_DynamicComboArray_blurcombine_ps30[1] =
 {
 	{ "TAKE_AVG", 0, 1 },
 };
 static const ShaderComboSemantics_t blurcombine_ps30_combos =
 {
-	"blurcombine_ps30", NULL, 0, s_StaticComboArray_blurcombine_ps30, 1 
+	"blurcombine_ps30", s_DynamicComboArray_blurcombine_ps30, 1, NULL, 0
 };
 
 class ConstructMe_blurcombine_ps30

@@ -48,11 +48,13 @@ ConVar nr_shadow_rad_Med( "nr_shadow_rad_Med", "1.5", FCVAR_ARCHIVE );
 ConVar nr_shadow_rad_High( "nr_shadow_rad_High", "2.0", FCVAR_ARCHIVE );
 ConVar nr_shadow_rad_override( "nr_shadow_rad_override", "0", 0 );
 ConVar nr_shadow_rad_radius( "nr_shadow_rad_radius", "1.0", 0 );
-ConVar nr_shadow_biasoverwrite( "nr_shadow_biasoverwrite", "1", 0 );
-ConVar nr_shadow_biasnormaloffset( "nr_shadow_biasnormaloffset", "2.0", 0 );
-ConVar nr_shadow_biasdepth( "nr_shadow_biasdepth", "8.0", 0 );
-ConVar nr_shadow_biasslope( "nr_shadow_biasslope", "1.5", 0 );
+ConVar nr_shadow_biasoverwrite_generic( "nr_shadow_biasoverwrite_generic", "1", FCVAR_CHEAT );
+ConVar nr_shadow_biasoverwrite_flashlight( "nr_shadow_biasoverwrite_flashlight", "0", FCVAR_CHEAT );
+ConVar nr_shadow_biasnormaloffset( "nr_shadow_biasnormaloffset", "1.375", FCVAR_CHEAT );
+ConVar nr_shadow_biasdepth( "nr_shadow_biasdepth", "28.0", FCVAR_CHEAT );
+ConVar nr_shadow_biasslope( "nr_shadow_biasslope", "4.0", FCVAR_CHEAT );
 ConVar nr_shadow_nearz_overrite( "nr_shadow_nearz_overrite", "-1.0", 0, "If the value of this convar is >0 it will overrite nearZ for shadowed lights." );
+ConVar nr_shadow_farz_limit( "nr_shadow_farz_limit", "-1.0", 0, "Limit the far plane of shadow maps. A negative value disables the limit." );
 ConVar nr_shadow_farz_overrite( "nr_shadow_farz_overrite", "-1.0", 0, "If the value of this convar is >0 it will overrite farZ for shadowed lights." );
 ConVar nr_shadow_fov_overrite( "nr_shadow_fov_overrite", "-1.0", 0, "If the value of this convar is >0 it will overrite FOV for shadowed lights." );
 ConVar nr_shadow_max_passes_per_frame( "nr_shadow_max_passes_per_frame", "16", 0, "Max number of total shadow maps ( static / stationary / dynamic ) that can be updated in single frame. \n Normally this should happen only on 2nd frame after level load Or When new shadowed lights are spawned." );
@@ -130,9 +132,9 @@ ConVar gb_flashlight_angular( "gb_flashlight_angular", "2", 0 );
 ConVar gb_flashlight_oldfalloff_quad( "gb_flashlight_oldfalloff_quad", "0", 0 );
 ConVar gb_flashlight_oldfalloff_linear( "gb_flashlight_oldfalloff_linear", "20000", 0 );
 ConVar gb_flashlight_oldfalloff_const( "gb_flashlight_oldfalloff_const", "40000", 0 );
-ConVar gb_flashlight_shadow_biasdepth( "gb_flashlight_shadow_biasdepth", "0.0025", 0 );
-ConVar gb_flashlight_shadow_bias_slope( "gb_flashlight_shadow_bias_slope", "16", 0 );
-ConVar gb_flashlight_shadow_bias_normal( "gb_flashlight_shadow_bias_normal", "2", 0 );
+ConVar gb_flashlight_shadow_biasdepth( "gb_flashlight_shadow_biasdepth", "56.0", FCVAR_CHEAT );
+ConVar gb_flashlight_shadow_bias_slope( "gb_flashlight_shadow_bias_slope", "12.0", FCVAR_CHEAT );
+ConVar gb_flashlight_shadow_bias_normal( "gb_flashlight_shadow_bias_normal", "1.75", FCVAR_CHEAT );
 ConVar gb_flashlight_shadow_nearZ( "gb_flashlight_shadow_nearZ", "2", 0 );
 ConVar gb_flashlight_shadow_fov( "gb_flashlight_shadow_fov", "0", 0, "" );
 ConVar gb_flashlight_shadow_radius( "gb_flashlight_shadow_radius", "50", 0, "" );
@@ -2851,7 +2853,7 @@ void CNewRenderer::UpdatePointLights( const CViewSetup &view )
 		m_PointLights[i]->m_ShaderData.m_flSpecMul = *(float *)&m_PointLights[i]->m_nUnknown34[0];
 		m_PointLights[i]->m_ShaderData.m_vecAmbient = m_PointLights[i]->m_vecUnknown18;
 		m_PointLights[i]->m_ShaderData.m_vecUnknown60.Init();
-		m_PointLights[i]->m_ShaderData.m_flNormalBias = nr_shadow_biasoverwrite.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : m_PointLights[i]->m_Faces[0].m_flParams[3];
+		m_PointLights[i]->m_ShaderData.m_flNormalBias = nr_shadow_biasoverwrite_generic.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : m_PointLights[i]->m_Faces[0].m_flParams[3];
 		m_PointLights[i]->m_ShaderData.m_matCookie = m_PointLights[i]->m_matCookie;
 		for ( int j = 0; j < 6; j++ )
 		{
@@ -2907,7 +2909,7 @@ void CNewRenderer::UpdatePointLights( const CViewSetup &view )
 		m_PointLightList0[i]->m_ShaderData.m_flSpecMul = *(float *)&m_PointLightList0[i]->m_nUnknown34[0];
 		m_PointLightList0[i]->m_ShaderData.m_vecAmbient = m_PointLightList0[i]->m_vecUnknown18;
 		m_PointLightList0[i]->m_ShaderData.m_vecUnknown60.Init();
-		m_PointLightList0[i]->m_ShaderData.m_flNormalBias = nr_shadow_biasoverwrite.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : m_PointLightList0[i]->m_Faces[0].m_flParams[3];
+		m_PointLightList0[i]->m_ShaderData.m_flNormalBias = nr_shadow_biasoverwrite_generic.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : m_PointLightList0[i]->m_Faces[0].m_flParams[3];
 		m_PointLightList0[i]->m_ShaderData.m_matCookie = m_PointLightList0[i]->m_matCookie;
 		for ( int j = 0; j < 6; j++ )
 		{
@@ -3072,7 +3074,7 @@ void CNewRenderer::UpdateSpotLights( const CViewSetup &view )
 		data.m_flCosOuter = cosf( light.m_flOuterAngle * 0.5f );
 		data.m_vecUnknown60.Init( light.m_bUnknown50 ? 1.0f : 0.0f, light.m_flUnknown54, light.m_flUnknown58, light.m_flUnknown5c );
 		data.m_flAngularFalloff = light.m_flUnknown4c;
-		data.m_flNormalBias = gb_flashlight_shadow_bias_normal.GetFloat();
+		data.m_flNormalBias = nr_shadow_biasoverwrite_flashlight.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : gb_flashlight_shadow_bias_normal.GetFloat();
 #ifdef OSX
 		// Retail copies face.m_matShadow into the light's cookie and shadow projection below and only then recomputes it
 		// from this frame's origin and angles (at the end of this block). RenderFlashlightShadowMap renders this frame's
@@ -3089,7 +3091,6 @@ void CNewRenderer::UpdateSpotLights( const CViewSetup &view )
 		}
 #endif
 #line 3457
-		data.m_matCookie = face.m_matShadow;
 		data.m_matCookie = face.m_matShadow;
 		data.m_matShadow[0] = face.m_matShadow;
 		data.m_vecShadowRect[0] = face.m_vecUnknown4c;
@@ -3155,7 +3156,7 @@ void CNewRenderer::UpdateSpotLights( const CViewSetup &view )
 		m_SpotLights[i]->m_ShaderData.m_flCosOuter = cosf( m_SpotLights[i]->m_flOuterAngle * 0.5f );
 		m_SpotLights[i]->m_ShaderData.m_vecUnknown60.Init();
 		m_SpotLights[i]->m_ShaderData.m_flAngularFalloff = m_SpotLights[i]->m_flUnknown4c;
-		m_SpotLights[i]->m_ShaderData.m_flNormalBias = nr_shadow_biasoverwrite.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : m_SpotLights[i]->m_Face.m_flParams[3];
+		m_SpotLights[i]->m_ShaderData.m_flNormalBias = nr_shadow_biasoverwrite_generic.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : m_SpotLights[i]->m_Face.m_flParams[3];
 		m_SpotLights[i]->m_ShaderData.m_matCookie = m_SpotLights[i]->m_matCookie;
 		m_SpotLights[i]->m_ShaderData.m_matShadow[0] = m_SpotLights[i]->m_Face.m_matShadow;
 		m_SpotLights[i]->m_ShaderData.m_vecShadowRect[0] = m_SpotLights[i]->m_Face.m_vecUnknown4c;
@@ -3227,7 +3228,7 @@ void CNewRenderer::UpdateSpotLights( const CViewSetup &view )
 		m_SpotLightList0[i]->m_ShaderData.m_flCosOuter = cosf( m_SpotLightList0[i]->m_flOuterAngle * 0.5f );
 		m_SpotLightList0[i]->m_ShaderData.m_vecUnknown60.Init();
 		m_SpotLightList0[i]->m_ShaderData.m_flAngularFalloff = m_SpotLightList0[i]->m_flUnknown4c;
-		m_SpotLightList0[i]->m_ShaderData.m_flNormalBias = nr_shadow_biasoverwrite.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : m_SpotLightList0[i]->m_Face.m_flParams[3];
+		m_SpotLightList0[i]->m_ShaderData.m_flNormalBias = nr_shadow_biasoverwrite_generic.GetBool() ? nr_shadow_biasnormaloffset.GetFloat() : m_SpotLightList0[i]->m_Face.m_flParams[3];
 		m_SpotLightList0[i]->m_ShaderData.m_matCookie = m_SpotLightList0[i]->m_matCookie;
 		m_SpotLightList0[i]->m_ShaderData.m_matShadow[0] = m_SpotLightList0[i]->m_Face.m_matShadow;
 		m_SpotLightList0[i]->m_ShaderData.m_vecShadowRect[0] = m_SpotLightList0[i]->m_Face.m_vecUnknown4c;
@@ -3474,9 +3475,9 @@ void CNewRenderer::RenderFlashlightShadowMap()
 	shadowView.zFar = face.m_flParams[5];
 	shadowView.m_bDoBloomAndToneMapping = false;
 
-	float flDepthBias = face.m_flParams[1];
-	float flSlopeBias = face.m_flParams[2];
-	if ( nr_shadow_biasoverwrite.GetInt() )
+	float flDepthBias = gb_flashlight_shadow_biasdepth.GetFloat();
+	float flSlopeBias = gb_flashlight_shadow_bias_slope.GetFloat();
+	if ( nr_shadow_biasoverwrite_flashlight.GetBool() )
 	{
 		flDepthBias = nr_shadow_biasdepth.GetFloat();
 		flSlopeBias = nr_shadow_biasslope.GetFloat();
@@ -4060,6 +4061,8 @@ void CNewRenderer::RenderShadowFace( newLightShadowFace_t *pFace, bool bStatic, 
 	shadowView.fov = nr_shadow_fov_overrite.GetFloat() < 0.0f ? pFace->m_flParams[6] : nr_shadow_fov_overrite.GetFloat();
 	shadowView.zNear = nr_shadow_nearz_overrite.GetFloat() < 0.0f ? pFace->m_flParams[4] : nr_shadow_nearz_overrite.GetFloat();
 	shadowView.zFar = nr_shadow_farz_overrite.GetFloat() < 0.0f ? pFace->m_flParams[5] : nr_shadow_farz_overrite.GetFloat();
+	if ( nr_shadow_farz_limit.GetFloat() > shadowView.zNear )
+		shadowView.zFar = Min( shadowView.zFar, nr_shadow_farz_limit.GetFloat() );
 	VMatrix matView, matProj, matViewProj;
 	shadowView.m_bDoBloomAndToneMapping = false;
 	MatrixSetIdentity( matView );
@@ -4070,7 +4073,7 @@ void CNewRenderer::RenderShadowFace( newLightShadowFace_t *pFace, bool bStatic, 
 
 	float flDepthBias = pFace->m_flParams[1];
 	float flSlopeBias = pFace->m_flParams[2];
-	if ( nr_shadow_biasoverwrite.GetInt() )
+	if ( nr_shadow_biasoverwrite_generic.GetBool() )
 	{
 		flDepthBias = nr_shadow_biasdepth.GetFloat();
 		flSlopeBias = nr_shadow_biasslope.GetFloat();

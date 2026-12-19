@@ -12,11 +12,18 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+ConVar r_bloom_ng_blurrad( "r_bloom_ng_blurrad", "1", 0, "Bloom blur radius multiplier." );
+static ConVar r_bloom_ng_extrabloomy( "r_bloom_ng_extrabloomy", "0", 0, "Use custom channel weights when combining bloom passes." );
+static ConVar r_bloom_ng_bloomyscale_r( "r_bloom_ng_bloomyscale_r", "0.75" );
+static ConVar r_bloom_ng_bloomyscale_g( "r_bloom_ng_bloomyscale_g", "0.75" );
+static ConVar r_bloom_ng_bloomyscale_b( "r_bloom_ng_bloomyscale_b", "0.75" );
+static ConVar r_bloom_ng_bloomyscale_a( "r_bloom_ng_bloomyscale_a", "1" );
+
 BEGIN_VS_SHADER_FLAGS( blurcombine, "Help for blurcombine", SHADER_NOT_EDITABLE )
 
 	BEGIN_SHADER_PARAMS
 		SHADER_PARAM( BLOOMTEXTURE, SHADER_PARAM_TYPE_TEXTURE, "", "" )
-		SHADER_PARAM( TAKE_AVG, SHADER_PARAM_TYPE_TEXTURE, "", "" )
+		SHADER_PARAM( TAKE_AVG, SHADER_PARAM_TYPE_INTEGER, "0", "Always average both bloom textures." )
 	END_SHADER_PARAMS
 
 	SHADER_INIT
@@ -42,8 +49,6 @@ BEGIN_VS_SHADER_FLAGS( blurcombine, "Help for blurcombine", SHADER_NOT_EDITABLE 
 
 	SHADER_DRAW
 	{
-		int bTakeAvg = GetIntParam( TAKE_AVG, params, 0 ) > 0;
-
 		SHADOW_STATE
 		{
 			pShaderShadow->EnableDepthWrites( false );
@@ -57,7 +62,6 @@ BEGIN_VS_SHADER_FLAGS( blurcombine, "Help for blurcombine", SHADER_NOT_EDITABLE 
 			SET_STATIC_VERTEX_SHADER( screenspaceeffect_vs30 );
 
 			DECLARE_STATIC_PIXEL_SHADER( blurcombine_ps30 );
-			SET_STATIC_PIXEL_SHADER_COMBO( TAKE_AVG, bTakeAvg );
 			SET_STATIC_PIXEL_SHADER( blurcombine_ps30 );
 		}
 
@@ -78,7 +82,18 @@ BEGIN_VS_SHADER_FLAGS( blurcombine, "Help for blurcombine", SHADER_NOT_EDITABLE 
 			DECLARE_DYNAMIC_VERTEX_SHADER( screenspaceeffect_vs30 );
 			SET_DYNAMIC_VERTEX_SHADER( screenspaceeffect_vs30 );
 
+			const bool average = !r_bloom_ng_extrabloomy.GetBool() || GetIntParam( TAKE_AVG, params, 0 ) > 0;
+			if ( !average )
+			{
+				const float multiplier[4] = {
+					r_bloom_ng_bloomyscale_r.GetFloat(), r_bloom_ng_bloomyscale_g.GetFloat(),
+					r_bloom_ng_bloomyscale_b.GetFloat(), r_bloom_ng_bloomyscale_a.GetFloat()
+				};
+				pShaderAPI->SetPixelShaderConstant( 0, multiplier, 1 );
+			}
+
 			DECLARE_DYNAMIC_PIXEL_SHADER( blurcombine_ps30 );
+			SET_DYNAMIC_PIXEL_SHADER_COMBO( TAKE_AVG, average );
 			SET_DYNAMIC_PIXEL_SHADER( blurcombine_ps30 );
 		}
 		Draw();
