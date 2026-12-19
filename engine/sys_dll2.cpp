@@ -1706,9 +1706,8 @@ bool CEngineAPI::ModInit( const char *pModName, const char *pGameDir )
 	host_parms.mod = COM_StringCopy( GetModDirFromPath( pModName ) );
 	host_parms.game = COM_StringCopy( pGameDir );
 
-	// By default, restrict server commands in Valve games and don't restrict them in mods.
-	cl.m_bRestrictServerCommands = IsValveMod( host_parms.mod );
-	cl.m_bRestrictClientCommands = cl.m_bRestrictServerCommands;
+	cl.m_bRestrictServerCommands = true;
+	cl.m_bRestrictClientCommands = IsValveMod( host_parms.mod );
 
 	// build the registry path we're going to use for this mod
 	InitRegistry( pModName );

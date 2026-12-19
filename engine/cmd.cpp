@@ -1096,30 +1096,20 @@ static void HandleExecutionMarker( const char *pCommand, const char *pMarkerCode
 
 static bool ShouldPreventServerCommand( const ConCommandBase *pCommand )
 {
-	if ( !Host_IsSinglePlayerGame() )
-	{
-		if ( g_iFilterCommandsByServerCanExecute > 0 )
-		{
-			// If we don't understand the command, and it came from a server command, then forward it back to the server.
-			// Lots of server plugins use this.  They use engine->ClientCommand() to have a client execute a command that 
-			// they have hooked on the server. We disabled it once and they freaked. It IS redundant since they could just
-			// code the call to their command on the server, but they complained loudly enough that we're adding it back in
-			// since there's no exploit that we know of by allowing it.
-			if ( !pCommand )
-				return false;
+	// Local games never add a server execution marker. Apply the marker
+	// whenever present, including while a remote connection is starting.
+	if ( g_iFilterCommandsByServerCanExecute <= 0 )
+		return false;
 
-			if ( !pCommand->IsFlagSet( FCVAR_SERVER_CAN_EXECUTE ) )
-			{
-				Warning( "FCVAR_SERVER_CAN_EXECUTE prevented server running command: %s\n", pCommand->GetName() );
-				return true;
-			}
-		}
+	if ( !pCommand || !pCommand->IsFlagSet( FCVAR_SERVER_CAN_EXECUTE ) )
+	{
+		if ( pCommand )
+			Warning( "FCVAR_SERVER_CAN_EXECUTE prevented server running command: %s\n", pCommand->GetName() );
+		return true;
 	}
-	
 	return false;
 }
 
-		
 static bool ShouldPreventClientCommand( const ConCommandBase *pCommand )
 {
 	if ( g_iFilterCommandsByClientCmdCanExecute > 0 && 
@@ -1171,7 +1161,9 @@ const ConCommandBase *Cmd_ExecuteCommand( const CCommand &command, cmd_source_t 
 	{
 		if ( !Q_strcasecmp( command[0], a->name ) )
 		{
-			Cbuf_InsertText( a->value );
+			// An alias is local to this client and cannot carry an approval flag.
+			if ( g_iFilterCommandsByServerCanExecute <= 0 )
+				Cbuf_InsertText( a->value );
 			return NULL;
 		}
 	}

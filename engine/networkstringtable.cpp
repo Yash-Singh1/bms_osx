@@ -645,7 +645,11 @@ void CNetworkStringTable::ParseUpdate( bf_read &buf, int entries )
 			{
 				unsigned int index = buf.ReadUBitLong( 5 );
 				unsigned int bytestocopy = buf.ReadUBitLong( SUBSTRING_BITS );
-#line 653
+				if ( index >= (unsigned int)history.Count() || bytestocopy > Q_strlen( history[index].string ) )
+				{
+					Host_Error( "Invalid substring reference %u in string table %s\n", index, GetTableName() );
+					return;
+				}
 				Q_strncpy( entry, history[ index ].string, bytestocopy + 1 );
 				buf.ReadString( substr, sizeof(substr) );
 				Q_strncat( entry, substr, sizeof(entry), COPY_ALL_CHARACTERS );

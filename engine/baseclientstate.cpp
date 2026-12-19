@@ -1025,12 +1025,19 @@ void CBaseClientState::SendStringCmd(const char * command)
 	}
 }
 
+static ConVar cl_restrict_server_commands( "cl_restrict_server_commands", "1", FCVAR_ARCHIVE | FCVAR_DONTRECORD,
+	"Allow remote servers to run only commands marked FCVAR_SERVER_CAN_EXECUTE. Set to 0 to allow all commands." );
+
+bool CBaseClientState::RestrictServerCommands() const
+{
+	return m_bRestrictServerCommands && cl_restrict_server_commands.GetBool();
+}
+
 bool CBaseClientState::ProcessStringCmd( NET_StringCmd *msg )
 {
 	VPROF( "ProcessStringCmd" );
 
-	// Don't restrict commands from the server in single player or if cl_restrict_stuffed_commands is 0.
-	if ( !m_bRestrictServerCommands || sv.IsActive() )
+	if ( !RestrictServerCommands() || sv.IsActive() )
 	{
 		Cbuf_AddText ( msg->m_szCommand );
 		return true;

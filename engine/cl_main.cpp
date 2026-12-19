@@ -825,7 +825,7 @@ void CL_Retry()
 	// We need to temporarily disable this execution marker so the connect command succeeds if it was executed by the server.
 	// We would still need this even if we called CL_Connect directly because the connect process may execute commands which we want to succeed.
 	const char *pszCommand = va( "connect %s %s\n", cl.m_szRetryAddress, cl.m_sRetrySourceTag.String() );
-	if ( cl.m_bRestrictServerCommands && bCanAddExecutionMarkers )
+	if ( cl.RestrictServerCommands() && bCanAddExecutionMarkers )
 		Cbuf_AddTextWithMarkers( eCmdExecutionMarker_Disable_FCVAR_SERVER_CAN_EXECUTE, pszCommand, eCmdExecutionMarker_Enable_FCVAR_SERVER_CAN_EXECUTE );
 	else
 		Cbuf_AddText( pszCommand );
