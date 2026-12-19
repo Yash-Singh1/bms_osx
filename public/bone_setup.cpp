@@ -5150,7 +5150,7 @@ float Studio_SetPoseParameter( const CStudioHdr *pStudioHdr, int iParameter, flo
 
 float Studio_GetPoseParameter( const CStudioHdr *pStudioHdr, int iParameter, float ctlValue )
 {
-	if (iParameter < 0 || iParameter >= pStudioHdr->GetNumPoseParameters())
+	if ( !pStudioHdr || iParameter < 0 || iParameter >= pStudioHdr->GetNumPoseParameters() )
 	{
 		return 0;
 	}

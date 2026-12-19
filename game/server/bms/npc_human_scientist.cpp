@@ -86,13 +86,15 @@ public:
 
 	virtual void Event_Killed( const CTakeDamageInfo &info )
 	{
-		m_HealBehavior.OnKilled();
+		// Eli and Kleiner skip the healing behavior in CreateBehaviors.
+		if ( m_HealBehavior.GetOuter() )
+			m_HealBehavior.OnKilled();
 		BaseClass::Event_Killed( info );
 	}
 
 	virtual void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 	{
-		if ( m_HealBehavior.ShouldHealTarget( pActivator ) )
+		if ( m_HealBehavior.GetOuter() && m_HealBehavior.ShouldHealTarget( pActivator ) )
 		{
 			m_HealBehavior.m_pHealTarget = pActivator;
 			if ( m_HealBehavior.CanSelectSchedule() )
@@ -174,7 +176,7 @@ public:
 
 	virtual bool IgnorePlayerPushing()
 	{
-		return ( BaseClass::IgnorePlayerPushing() || m_HealBehavior.IsHealing() );
+		return BaseClass::IgnorePlayerPushing() || ( m_HealBehavior.GetOuter() && m_HealBehavior.IsHealing() );
 	}
 
 	DEFINE_CUSTOM_AI;

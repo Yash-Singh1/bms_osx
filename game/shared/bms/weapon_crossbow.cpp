@@ -767,7 +767,12 @@ void CWeapon_Crossbow::UpdateBoltAdvancePoseParam( void )
 	if ( !pViewModel )
 		return;
 
-	float flCurrent = Studio_GetPoseParameter( pViewModel->GetModelPtr(), m_nBoltAdvancePoseParam, pViewModel->GetPoseParameter( m_nBoltAdvancePoseParam ) );
+	// A teleport can temporarily leave the viewmodel without its crossbow model.
+	CStudioHdr *pStudio = pViewModel->GetModelPtr();
+	if ( !pStudio || m_nBoltAdvancePoseParam < 0 || m_nBoltAdvancePoseParam >= pStudio->GetNumPoseParameters() )
+		return;
+
+	float flCurrent = Studio_GetPoseParameter( pStudio, m_nBoltAdvancePoseParam, pViewModel->GetPoseParameter( m_nBoltAdvancePoseParam ) );
 	bool bSnap = m_bBoltAdvanceSnap;
 	if ( !bSnap && fabs( flCurrent - m_flBoltAdvanceTarget ) > 1.0f )
 	{

@@ -371,6 +371,7 @@ void C_BlackMesaBaseWeapon::CreateMuzzleFlashLight( C_BaseAnimating *pEntity, in
 float C_BlackMesaBaseWeapon::CalcViewmodelBob( void )
 {
 	static float bobtime;
+	static int lastBobFrame = -1;
 
 	if ( g_pGameRules->IsMultiplayer() )
 		return 0.0f;
@@ -378,6 +379,11 @@ float C_BlackMesaBaseWeapon::CalcViewmodelBob( void )
 	C_BlackMesaPlayer *pPlayer = GetBlackMesaPlayer();
 	if ( gpGlobals->frametime == 0.0f || !pPlayer )
 		return 0.0f;
+
+	// The satchel and its radio draw separately but share the same bob phase.
+	if ( lastBobFrame == gpGlobals->framecount )
+		return 0.0f;
+	lastBobFrame = gpGlobals->framecount;
 
 	float speed = sqrt( pPlayer->GetLocalVelocity().x * pPlayer->GetLocalVelocity().x + pPlayer->GetLocalVelocity().y * pPlayer->GetLocalVelocity().y );
 	speed = clamp( speed, -320, 320 );

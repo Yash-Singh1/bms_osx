@@ -848,6 +848,7 @@ public:
 
 	CKeepUpright();
 	~CKeepUpright();
+	void CheckAttachedThink();
 	void Spawn();
 	void Activate();
 
@@ -887,6 +888,7 @@ private:
 LINK_ENTITY_TO_CLASS( phys_keepupright, CKeepUpright );
 
 BEGIN_DATADESC( CKeepUpright )
+	DEFINE_THINKFUNC( CheckAttachedThink ),
 
 	DEFINE_FIELD( m_worldGoalAxis, FIELD_VECTOR ),
 	DEFINE_FIELD( m_localTestAxis, FIELD_VECTOR ),
@@ -984,6 +986,20 @@ void CKeepUpright::Activate()
 		// This case occurs when restoring
 		m_pController->SetEventHandler( this );
 	}
+
+	SetThink( &CKeepUpright::CheckAttachedThink );
+	SetNextThink( gpGlobals->curtime + 1.0f );
+}
+
+void CKeepUpright::CheckAttachedThink()
+{
+	// Physics detaches a destroyed object even if the map never kills its controller.
+	if ( !m_pController || !m_pController->CountObjects() )
+	{
+		UTIL_Remove( this );
+		return;
+	}
+	SetNextThink( gpGlobals->curtime + 1.0f );
 }
 
 //-----------------------------------------------------------------------------
