@@ -20,6 +20,9 @@
 #include "smoke_fog_overlay.h"
 #include "view.h"
 #include "ienginevgui.h"
+#ifdef OSX
+#include "bms/bms_proxyui.h"
+#endif
 #include "iefx.h"
 #include "enginesprite.h"
 #include "networkstringtable_clientdll.h"
@@ -2629,6 +2632,10 @@ void CHLClient::MarkEntitiesAsTouching( IClientEntity *e1, IClientEntity *e2 )
 
 bool CHLClient::HandleUiToggle()
 {
+#ifdef OSX
+	if ( BMSGameUI()->HandlesEscape() )
+		return true;
+#endif
 #if defined( REPLAY_ENABLED )
 	if ( !g_pEngineReplay || !g_pEngineReplay->IsSupportedModAndPlatform() )
 		return false;

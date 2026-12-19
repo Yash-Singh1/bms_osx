@@ -43,51 +43,24 @@ ucs2 *ReadUnicodeToken(ucs2 *start, ucs2 *token, int tokenBufferSize, bool &quot
 	if (*start == '\"')
 	{
 		quoted = true;
-		// copy out the string until we hit an end quote
 		start++;
-		int count = 0;
-		while (*start && *start != '\"' && count < tokenBufferSize-1)
-		{
-			// check for special characters
-			if (*start == '\\' && *(start+1) == 'n')
-			{
-				start++;
-				*token = '\n';
-			}
-			else if (*start == '\\' && *(start+1) == '\"')
-			{
-				start++;
-				*token = '\"';
-			}
-			else
-			{
-				*token = *start;
-			}
-
-			start++;
-			token++;
-			count++;
-		}
-
-		if (*start == '\"')
-		{
-			start++;
-		}
 	}
-	else
+
+	// Consume the whole token even when the output is truncated. Otherwise
+	// the next localization key starts in the middle of the previous value.
+	while ( *start && ( quoted ? *start != '"' : !iswspace( *start ) ) )
 	{
-		// copy out the string until we hit a whitespace
-		int count = 0;
-		while (*start && !iswspace(*start) && count < tokenBufferSize-1)
+		ucs2 ch = *start++;
+		if ( quoted && ch == '\\' && ( *start == 'n' || *start == '"' ) )
+			ch = *start++ == 'n' ? '\n' : '"';
+		if ( tokenBufferSize > 1 )
 		{
-			// no checking for special characters if it's not a quoted string
-			*token = *start;
-
-			start++;
-			token++;
-			count++;
+			*token++ = ch;
+			--tokenBufferSize;
 		}
 	}
+	if ( quoted && *start == '"' )
+		++start;
 
 	*token = 0;
 	return start;

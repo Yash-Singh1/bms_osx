@@ -192,6 +192,7 @@ private:
 	vgui::HFont		m_hFonts[CCFONT_MAX];
 
 
+	int			m_nLayoutWidth = -1;
 	int			m_nLineHeight;
 
 	int			m_nGoalHeight;

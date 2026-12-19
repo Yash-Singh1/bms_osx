@@ -352,7 +352,6 @@ bool CLocalizedStringTable::AddFile( const char *szFileName, const char *pPathID
 		}
 	}
 
-	bool first = true;
 	bool bLoadedAtLeastOne = false;
 
 	for ( int sp = 0; sp < searchList.Count(); ++sp )
@@ -366,26 +365,11 @@ bool CLocalizedStringTable::AddFile( const char *szFileName, const char *pPathID
 			continue;
 		}
 
-		if ( first )
-		{
-			first = false;
-		}
-		else if ( !bIncludeFallbackSearchPaths )
-		{
-			g_pFullFileSystem->Close(file);
-			break;
-		}
-
-		bLoadedAtLeastOne = true;
-
-		// this is an optimization so that the filename string doesn't have to get converted to a symbol for each key/value
-		m_CurrentFile = fullpath;
-		
 		// read into a memory block
 		int fileSize = g_pFullFileSystem->Size(file);
 		int bufferSize = g_pFullFileSystem->GetOptimalReadSize( file, fileSize + sizeof(ucs2) );
 		ucs2 *memBlock = (ucs2 *)g_pFullFileSystem->AllocOptimalReadBuffer(file, bufferSize);
-		bool bReadOK = ( g_pFullFileSystem->ReadEx(memBlock, bufferSize, fileSize, file) != 0 );
+		bool bReadOK = ( g_pFullFileSystem->ReadEx(memBlock, bufferSize, fileSize, file) == fileSize );
 
 		// finished with file
 		g_pFullFileSystem->Close(file);
@@ -396,12 +380,15 @@ bool CLocalizedStringTable::AddFile( const char *szFileName, const char *pPathID
 		// check the first character, make sure this a little-endian unicode file
 		ucs2 *data = memBlock;
 		ucs2 signature = LittleShort( data[0] );
-		if ( !bReadOK || signature != 0xFEFF )
+		if ( !bReadOK || fileSize % sizeof(ucs2) || signature != 0xFEFF )
 		{
-			Msg( "Ignoring non-unicode close caption file %s\n", fullpath );
+			Warning( "Skipping unreadable or non-UTF-16LE localization file %s\n", fullpath );
 			g_pFullFileSystem->FreeOptimalReadBuffer( memBlock );
-			return false;
+			continue;
 		}
+
+		bLoadedAtLeastOne = true;
+		m_CurrentFile = fullpath;
 
 		// ensure little-endian unicode reads correctly on all platforms
 		CByteswap byteSwap;
@@ -569,6 +556,8 @@ bool CLocalizedStringTable::AddFile( const char *szFileName, const char *pPathID
 		}
 
 		g_pFullFileSystem->FreeOptimalReadBuffer( memBlock );
+		if ( !bIncludeFallbackSearchPaths )
+			break;
 	}
 
 	if ( !bLoadedAtLeastOne )
@@ -763,7 +752,7 @@ const char *CLocalizedStringTable::FindAsUTF8( const char *pchTokenName )
 	if ( !pwch )
 		return pchTokenName;
 
-	static char rgchT[2048];
+	static char rgchT[4 * MAX_LOCALIZED_CHARS];
 	Q_UnicodeToUTF8( pwch, rgchT, sizeof( rgchT ) );
 	return rgchT;
 }

@@ -38,6 +38,16 @@ static ConVar cc_predisplay_time( "cc_predisplay_time", "0.25", FCVAR_ARCHIVE, "
 static ConVar cc_captiontrace( "cc_captiontrace", "1", 0, "Show missing closecaptions (0 = no, 1 = devconsole, 2 = show in hud)" );
 static ConVar cc_subtitles( "cc_subtitles", "0", FCVAR_ARCHIVE | FCVAR_ARCHIVE_XBOX, "If set, don't show sound effect captions, just voice overs (i.e., won't help hearing impaired players)." );
 ConVar english( "english", "1", FCVAR_USERINFO, "If set to 1, running the english language set of assets." );
+// Apply a slider change on the next HUD tick, after the schemes have loaded.
+static bool s_bCaptionFontsDirty;
+static void OnCaptionScaleChanged( IConVar *, const char *, float )
+{
+	s_bCaptionFontsDirty = true;
+}
+
+static ConVar cc_fontscale( "cc_fontscale", "1", FCVAR_ARCHIVE, "Caption text size multiplier.",
+	true, 0.75f, true, 1.5f, OnCaptionScaleChanged );
+
 static ConVar cc_smallfontlength( "cc_smallfontlength", "300", 0, "If text stream is this long, force usage of small font size." );
 static ConVar cc_rightaligned( "cc_rightaligned", "0", 0, "Align closed captions on the right. Use it for Arabic, Hebrew..." );
 
@@ -263,13 +273,15 @@ public:
 
 	~CCloseCaptionItem( void )
 	{
-		while ( m_Work.Count() > 0 )
-		{
-			CCloseCaptionWorkUnit *unit = m_Work[ 0 ];
-			m_Work.Remove( 0 );
-			delete unit;
-		}
+		m_Work.PurgeAndDeleteElements();
+	}
 
+	void InvalidateLayout()
+	{
+		m_Work.PurgeAndDeleteElements();
+		m_nTotalHeight = 0;
+		m_nTotalWidth = 0;
+		m_bSizeComputed = false;
 	}
 
 	void SetStream( const wchar_t *stream)
@@ -966,6 +978,10 @@ void CHudCloseCaption::Paint( void )
 
 	wrect_t rcText = rcOutput;
 
+	// A resolution change can replace the glyphs while the caption is visible.
+	if ( w != m_nLayoutWidth || m_nLineHeight != MAX( 6, vgui::surface()->GetFontTall( m_hFonts[CCFONT_NORMAL] ) ) )
+		CreateFonts();
+
 	int avail_width = rcText.right - rcText.left - 2 * CC_INSET;
 	int avail_height = rcText.bottom - rcText.top - 2 * CC_INSET;
 
@@ -1210,6 +1226,13 @@ void CHudCloseCaption::Paint( void )
 
 void CHudCloseCaption::OnTick( void )
 {
+	if ( s_bCaptionFontsDirty )
+	{
+		s_bCaptionFontsDirty = false;
+		vgui::surface()->ResetFontCaches();
+		CreateFonts();
+	}
+
 	// See if any async work has completed
 	ProcessAsyncWork();
 
@@ -1586,11 +1609,16 @@ void CHudCloseCaption::CreateFonts( void )
 	bool bRightAligned = cc_rightaligned.GetBool();
 	vgui::IScheme *pScheme = vgui::scheme()->GetIScheme( GetScheme() );
 
-	m_hFonts[CCFONT_NORMAL] = pScheme->GetFont( bRightAligned ? "CloseCaption_Normal_Arabic" : "CloseCaption_Normal" );
-	m_hFonts[CCFONT_BOLD] = pScheme->GetFont( bRightAligned ? "CloseCaption_Bold_Arabic" : "CloseCaption_Bold" );
-	m_hFonts[CCFONT_ITALIC] = pScheme->GetFont( bRightAligned ? "CloseCaption_Italic_Arabic" : "CloseCaption_Italic" );
-	m_hFonts[CCFONT_ITALICBOLD] = pScheme->GetFont( bRightAligned ? "CloseCaption_BoldItalic_Arabic" : "CloseCaption_BoldItalic" );
+	m_hFonts[CCFONT_NORMAL] = pScheme->GetFont( bRightAligned ? "CloseCaption_Normal_Arabic" : "CloseCaption_Normal", true );
+	m_hFonts[CCFONT_BOLD] = pScheme->GetFont( bRightAligned ? "CloseCaption_Bold_Arabic" : "CloseCaption_Bold", true );
+	m_hFonts[CCFONT_ITALIC] = pScheme->GetFont( bRightAligned ? "CloseCaption_Italic_Arabic" : "CloseCaption_Italic", true );
+	m_hFonts[CCFONT_ITALICBOLD] = pScheme->GetFont( bRightAligned ? "CloseCaption_BoldItalic_Arabic" : "CloseCaption_BoldItalic", true );
 
+	m_hFonts[CCFONT_SMALL] = pScheme->GetFont( "CloseCaption_Small", true );
+	for ( int i = 0; i < m_Items.Count(); ++i )
+		m_Items[i]->InvalidateLayout();
+
+	m_nLayoutWidth = GetWide();
 	m_nLineHeight = MAX( 6, vgui::surface()->GetFontTall( m_hFonts[ CCFONT_NORMAL ] ) );
 }
 

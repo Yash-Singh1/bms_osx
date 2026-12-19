@@ -33,9 +33,7 @@ namespace vgui { class IScheme; }
 #include "vgui_internal.h"
 #include "bitmap.h"
 #include "filesystem.h"
-#ifdef OSX
 #include "tier1/convar.h"
-#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
@@ -909,16 +907,27 @@ void CScheme::ReloadFontGlyphs()
 #else
 			bool bHighResolution = fontdata->GetInt( "highresolution" ) != 0;
 #endif
-#line 889
+			// Pre-December caption fonts used fixed sizes. Interpret those at
+			// 1080p too, so a stable install does not scale them from 480p.
+			const bool legacyCaption = !bHighResolution && !V_strnicmp( kv->GetName(), "CloseCaption_", 13 );
 			// only grow this font if it doesn't have a resolution filter specified
 			if ( ( !fontYResMin && !fontYResMax ) && m_FontAliases[i].m_bProportional )
 			{
-				tall = g_Scheme.GetProportionalScaledValueEx( bHighResolution, this, tall );
+				tall = g_Scheme.GetProportionalScaledValueEx( bHighResolution || legacyCaption, this, tall );
 				blur = g_Scheme.GetProportionalScaledValueEx( bHighResolution, this, blur );
 				scanlines = g_Scheme.GetProportionalScaledValueEx( bHighResolution, this, scanlines ); 
 				scalex = g_Scheme.GetProportionalScaledValueEx( bHighResolution, this, scalex * 10000.0f ) * 0.0001f;
 				scaley = g_Scheme.GetProportionalScaledValueEx( bHighResolution, this, scaley * 10000.0f ) * 0.0001f;
 			}
+
+			const char *scaleName = fontdata->GetString( "scalecvar", legacyCaption ? "cc_fontscale" : "" );
+			if ( *scaleName )
+			{
+				ConVarRef scale( scaleName, true );
+				if ( scale.IsValid() )
+					tall = (int)( clamp( tall * scale.GetFloat(), 0.0f, 127.0f ) + 0.5f );
+			}
+			tall = Max( tall, fontdata->GetInt( "mintall", legacyCaption ? 17 : 0 ) );
 
 #ifdef OSX
 			// Proportional fonts already grow with the backbuffer. Fixed fonts

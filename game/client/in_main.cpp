@@ -645,6 +645,7 @@ float CInput::KeyState ( kbutton_t *key )
 void CInput::IN_SetSampleTime( float frametime )
 {
 	m_flKeyboardSampleTime = frametime;
+	m_flRemainingJoystickSampleTime = frametime;
 }
 
 /*

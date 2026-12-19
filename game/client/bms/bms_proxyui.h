@@ -46,6 +46,7 @@ struct ProxyGameUIData
 	float						m_flLastFrameTime;
 	bool						m_bShouldUpdateProgressBar;
 	bool						m_bRootPanelVisible;
+	bool						m_bHandlesEscape;
 	bool						m_bLevelLoading;
 	bool						m_bTeamSelectionRequested;
 	bool						m_bLevelLoadingFinishedPending;
@@ -132,6 +133,7 @@ public:
 	ICvar *GetCvar();
 	IVEngineClient *GetEngine();
 	IEngineSound *GetEngineSound();
+	bool HandlesEscape() const;
 	IInputSystem *GetInputSystem();
 	IFileSystem *GetFileSystem();
 	ILocalize *GetLocalize();

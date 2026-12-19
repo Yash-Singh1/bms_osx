@@ -87,7 +87,8 @@ static int g_ControllerMoveHandle = -1;
 static int g_ControllerCameraHandle = -1;
 static int g_ControllerJoystickCameraHandle = -1;
 
-static int s_nLastSteamControllerCount;
+static bool s_bUsingController;
+static double s_flDisconnectTime = -1.0;
 
 static const char *const s_pszMoveCommands[] = { "+forward", "+back", "+moveleft", "+moveright" };
 static const char *const s_pszLookCommands[] = { "+lookup", "+lookdown", "+left", "+right" };
@@ -388,17 +389,32 @@ void CInput::SteamControllerMove( float frametime, CUserCmd *cmd )
 		engine->Con_NPrintf( m_nInputDebugLine++, "---------------------------------" );
 	}
 
-	// Pause the game when a controller goes away
-	int nControllers = inputsystem->GetNumSteamControllersConnected();
-	if ( nControllers < s_nLastSteamControllerCount && !engine->IsDrawingLoadingImage() && !engine->IsLevelMainMenuBackground() && !enginevgui->IsGameUIVisible() )
+	// Steam Input can briefly report zero devices during a reconnect. Only
+	// pause a live single-player game that was using the last controller.
+	if ( inputsystem->GetNumSteamControllersConnected() > 0 )
 	{
-		engine->ClientCmd_Unrestricted( "pause" );
-		if ( loadingdisc )
+		s_bUsingController = inputsystem->GetLastInputSource() == INPUT_SOURCE_CONTROLLER;
+		s_flDisconnectTime = -1.0;
+	}
+	else if ( s_bUsingController )
+	{
+		if ( !engine->IsInGame() || gpGlobals->maxClients > 1 || engine->IsPaused() ||
+			engine->IsDrawingLoadingImage() || engine->IsLevelMainMenuBackground() || enginevgui->IsGameUIVisible() )
 		{
-			loadingdisc->SetPausedVisible( true, -1.0f );
+			s_bUsingController = false;
+		}
+		else if ( s_flDisconnectTime < 0.0 )
+		{
+			s_flDisconnectTime = Plat_FloatTime();
+		}
+		else if ( Plat_FloatTime() - s_flDisconnectTime >= 0.5 )
+		{
+			s_bUsingController = false;
+			engine->ClientCmd_Unrestricted( "pause" );
+			if ( loadingdisc )
+				loadingdisc->SetPausedVisible( true, -1.0f );
 		}
 	}
-	s_nLastSteamControllerCount = nControllers;
 
 	if ( !inputsystem->IsSteamInputActive() )
 		return;
@@ -494,8 +510,22 @@ void CInput::SteamControllerMove( float frametime, CUserCmd *cmd )
 		DWarning( "InputSystem", 2, "[STEAM INPUT]: Could not get Move analog action data.\n" );
 	}
 
-	SteamControllerJoystickLook( frametime, viewangles, cmd );
-	SteamControllerGyroLook( frametime, viewangles, cmd );
+	// CreateMove and ExtraMouseSample can both run for the same frame.
+	// Integrate stick velocity over that frame once, and use each gyro
+	// displacement only once even when several simulation ticks run.
+	float sampleTime = MIN( frametime, m_flRemainingJoystickSampleTime );
+	if ( sampleTime > 0.0f )
+	{
+		m_flRemainingJoystickSampleTime -= sampleTime;
+		SteamControllerJoystickLook( sampleTime, viewangles, cmd );
+	}
+	static int lastGyroPoll = -1;
+	const int poll = inputsystem->GetPollCount();
+	if ( poll != lastGyroPoll )
+	{
+		lastGyroPoll = poll;
+		SteamControllerGyroLook( frametime, viewangles, cmd );
+	}
 
 	engine->SetViewAngles( viewangles );
 }
