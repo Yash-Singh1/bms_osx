@@ -112,6 +112,7 @@ void BlackMesaUIRenderer::cleanup()
 	if ( !m_context->makeCurrent( m_surface ) )
 	{
 		qWarning() << "Failed To Make Context Current During Cleanup";
+		m_cond.wakeOne();
 		return;
 	}
 
@@ -425,6 +426,7 @@ void BlackMesaUIRenderer::render( QMutexLocker *lock )
 		if ( !m_context->makeCurrent( m_surface ) )
 		{
 			qWarning() << "Failed To Make Context Current On Render Thread";
+			m_cond.wakeOne();
 			return;
 		}
 
@@ -466,10 +468,10 @@ void BlackMesaUIRenderer::render( QMutexLocker *lock )
 	m_renderControl->render();
 	f->glFinish();
 
-	qint64 elapsed;
+	qint64 startTime = QDateTime::currentMSecsSinceEpoch();
+	qint64 elapsed = 0;
 	do
 	{
-		qint64 startTime = QDateTime::currentMSecsSinceEpoch();
 #if defined( _WIN32 ) && defined( _M_IX86 )
 		unsigned int spinCount = 0;
 #endif

@@ -77,8 +77,9 @@ void CBlackMesaSharedGibManager::PruneGibList( void )
 			continue;
 
 		unsigned int nRemoved = 0;
-		for ( int it = list.Head(); it != list.InvalidIndex(); it = list.Next( it ) )
+		for ( int it = list.Head(), next; it != list.InvalidIndex(); it = next )
 		{
+			next = list.Next( it );
 			CHandle< CBaseAnimating > hGib = list[it];
 			if ( !ShouldRemoveGib( hGib, i ) )
 				continue;

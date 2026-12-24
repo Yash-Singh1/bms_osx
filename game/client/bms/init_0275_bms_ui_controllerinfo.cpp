@@ -1559,8 +1559,9 @@ void ProxyUIEngineClient::ListSaveEntries( int *pCount, ProxyUISaveEntry *pEntri
 			continue;
 
 		SaveFileHeader_t header;
-		pFileSystem->Read( &header, sizeof( header ), hFile );
-		if ( header.version == 0x766 && !V_strncmp( header.id, "JSAV", 4 ) )
+		if ( pFileSystem->Read( &header, sizeof( header ), hFile ) == (int)sizeof( header ) &&
+			header.version == 0x766 && !V_strncmp( header.id, "JSAV", 4 ) &&
+			header.nBytesSymbols > 0 && header.nBytesData > 0 && header.nSymbols > 0 )
 		{
 			CUtlBuffer symbols;
 			symbols.EnsureCapacity( header.nBytesSymbols );
@@ -1576,16 +1577,34 @@ void ProxyUIEngineClient::ListSaveEntries( int *pCount, ProxyUISaveEntry *pEntri
 #else
 			tokens.AddMultipleToTail( header.nSymbols );
 #endif
+			int nBytesSymbolsRead = symbols.TellPut();
 			int nOffset = 0;
+			bool bSymbolsValid = true;
 			for ( int i = 0; i < tokens.Count(); i++ )
 			{
+				if ( nOffset >= nBytesSymbolsRead )
+				{
+					bSymbolsValid = false;
+					break;
+				}
 				const char *pToken = (const char *)symbols.Base() + nOffset;
-				nOffset += strlen( pToken ) + 1;
+				const char *pEnd = (const char *)memchr( pToken, '\0', nBytesSymbolsRead - nOffset );
+				if ( !pEnd )
+				{
+					bSymbolsValid = false;
+					break;
+				}
+				nOffset += (int)( pEnd - pToken ) + 1;
 				tokens[i] = pToken;
 			}
 
-			data.GetShort();
-			if ( !V_stricmp( tokens[data.GetShort()], "GameHeader" ) )
+			short nHeaderToken = -1;
+			if ( bSymbolsValid && data.GetBytesRemaining() >= 4 )
+			{
+				data.GetShort();
+				nHeaderToken = data.GetShort();
+			}
+			if ( nHeaderToken >= 0 && nHeaderToken < tokens.Count() && !V_stricmp( tokens[nHeaderToken], "GameHeader" ) && data.GetBytesRemaining() >= 4 )
 			{
 				ProxyUISaveEntry save = {};
 				V_strncpy( save.fileName, pFileName, sizeof( save.fileName ) );
@@ -1593,25 +1612,32 @@ void ProxyUIEngineClient::ListSaveEntries( int *pCount, ProxyUISaveEntry *pEntri
 				save.fileSize = pFileSystem->Size( hFile );
 
 				int nFields = data.GetInt();
-				for ( int i = 0; i < nFields; i++ )
+				for ( int i = 0; i < nFields && data.GetBytesRemaining() >= 4; i++ )
 				{
 					short nFieldSize = data.GetShort();
-					const char *pFieldName = tokens[data.GetShort()];
+					short nFieldToken = data.GetShort();
+					if ( nFieldSize < 0 || nFieldSize > data.GetBytesRemaining() || nFieldToken < 0 || nFieldToken >= tokens.Count() )
+						break;
+					const char *pFieldName = tokens[nFieldToken];
 					if ( !V_stricmp( pFieldName, "comment" ) )
 					{
 						char szValue[4096];
-						data.GetStringManualCharCount( szValue, nFieldSize );
-						data.SeekGet( CUtlBuffer::SEEK_CURRENT, nFieldSize - V_strlen( szValue ) - 1 );
+						int nFieldEnd = data.TellGet() + nFieldSize;
+						data.GetStringManualCharCount( szValue, Min( (size_t)nFieldSize, sizeof( szValue ) ) );
+						data.SeekGet( CUtlBuffer::SEEK_HEAD, nFieldEnd );
 						V_strncpy( save.comment, szValue, sizeof( save.comment ) );
-						int nMinutes, nSeconds;
-						sscanf( szValue, "%s %d:%d", save.chapter, &nMinutes, &nSeconds );
-						save.elapsedSeconds = nMinutes * 60 + nSeconds;
+						int nMinutes = 0, nSeconds = 0;
+						if ( sscanf( szValue, "%127s %d:%d", save.chapter, &nMinutes, &nSeconds ) == 3 )
+						{
+							save.elapsedSeconds = nMinutes * 60 + nSeconds;
+						}
 					}
 					else if ( !V_stricmp( pFieldName, "mapName" ) )
 					{
 						char szValue[4096];
-						data.GetStringManualCharCount( szValue, nFieldSize );
-						data.SeekGet( CUtlBuffer::SEEK_CURRENT, nFieldSize - V_strlen( szValue ) - 1 );
+						int nFieldEnd = data.TellGet() + nFieldSize;
+						data.GetStringManualCharCount( szValue, Min( (size_t)nFieldSize, sizeof( szValue ) ) );
+						data.SeekGet( CUtlBuffer::SEEK_HEAD, nFieldEnd );
 						V_strncpy( save.map, szValue, sizeof( save.map ) );
 					}
 					else if ( !V_stricmp( pFieldName, "skillLevel" ) && nFieldSize == 4 )
@@ -1643,7 +1669,6 @@ void ProxyUIEngineClient::ListSaveEntries( int *pCount, ProxyUISaveEntry *pEntri
 	int nCount = saves.Count();
 	if ( pEntries )
 	{
-		memcpy( pEntries, saves.Base(), saves.Count() * sizeof( ProxyUISaveEntry ) );
 		nCount = Min( Max( *pCount, 0 ), saves.Count() );
 		if ( nCount > 0 )
 			memcpy( pEntries, saves.Base(), nCount * sizeof( ProxyUISaveEntry ) );

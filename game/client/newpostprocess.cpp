@@ -201,10 +201,10 @@ void CNewPostProcess::ResetLevelState()
 	m_bActive = np_active.GetInt() > 0;
 	m_bUnknown330 = false;
 	m_bUnknown331 = false;
+	m_pGRMaskMaterials[0] = NULL;
+	m_pGRBlurMaterials[0] = NULL;
 	for ( int i = 0; i < 4; i++ )
 	{
-		m_pGRMaskMaterials[i] = NULL;
-		m_pGRBlurMaterials[i] = NULL;
 		m_pGRFinalMaterials[i] = NULL;
 	}
 	m_pGRDiskMaterial = NULL;
@@ -776,10 +776,10 @@ CNewPostProcess::CNewPostProcess() : CAutoGameSystem( NULL )
 	m_bActive = false;
 	m_bUnknown330 = false;
 	m_bUnknown331 = false;
+	m_pGRMaskMaterials[0] = NULL;
+	m_pGRBlurMaterials[0] = NULL;
 	for ( int i = 0; i < 4; i++ )
 	{
-		m_pGRMaskMaterials[i] = NULL;
-		m_pGRBlurMaterials[i] = NULL;
 		m_pGRFinalMaterials[i] = NULL;
 	}
 	m_pGRDiskMaterial = NULL;
@@ -868,9 +868,9 @@ void CNewPostProcess::InitializeCustomRenderTargets( IMaterialSystem *pMaterialS
 	m_pMaterial484->IncrementReferenceCount();
 
 	pKeyValues = new KeyValues( "copyshader" );
-	m_pMaterial488 = g_pMaterialSystem->FindProceduralMaterial( "__copyshader_AlphaTest001", TEXTURE_GROUP_OTHER, pKeyValues );
 	pKeyValues->SetInt( "$ALPHA_TEST", 2 );
 	pKeyValues->SetInt( "$COPY_ALPHA", 1 );
+	m_pMaterial488 = g_pMaterialSystem->FindProceduralMaterial( "__copyshader_AlphaTest001", TEXTURE_GROUP_OTHER, pKeyValues );
 	m_pMaterial488->IncrementReferenceCount();
 
 	for ( int i = 0; i < 2; i++ )
@@ -970,8 +970,8 @@ void CNewPostProcess::InitializeCustomRenderTargets( IMaterialSystem *pMaterialS
 	}
 
 	pKeyValues = new KeyValues( "Downsample" );
-	m_pMaterials704[0] = g_pMaterialSystem->FindProceduralMaterial( "__Downsample_Scope", TEXTURE_GROUP_OTHER, pKeyValues );
 	pKeyValues->SetInt( "$NEW_VER", 1 );
+	m_pMaterials704[0] = g_pMaterialSystem->FindProceduralMaterial( "__Downsample_Scope", TEXTURE_GROUP_OTHER, pKeyValues );
 	m_pMaterials704[0]->IncrementReferenceCount();
 
 	pKeyValues = new KeyValues( "xbownewscope_gather" );
@@ -1358,7 +1358,7 @@ void CNewPostProcess::Render( const CViewSetup &view, const bool *pFlags )
 			pRenderContext->PopRenderTargetAndViewport();
 			for ( int j = 0; j < nPasses - 1; j++ )
 			{
-				if ( i % 2 == 0 )
+				if ( j % 2 == 0 )
 				{
 					pRenderContext->SetGodRayMask( m_Textures494[1] );
 					pRenderContext->SetGodRayBlur( m_Textures494[0] );
@@ -1487,7 +1487,7 @@ void CNewPostProcess::Render( const CViewSetup &view, const bool *pFlags )
 			pRenderContext->PopRenderTargetAndViewport();
 			for ( int j = 0; j < nPasses - 1; j++ )
 			{
-				if ( i % 2 == 0 )
+				if ( j % 2 == 0 )
 				{
 					pRenderContext->SetGodRayMask( m_Textures494[1] );
 					pRenderContext->SetGodRayBlur( m_Textures494[0] );

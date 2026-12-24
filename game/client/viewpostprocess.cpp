@@ -2477,7 +2477,7 @@ void DoEnginePostProcessing( int x, int y, int w, int h, bool bFlashlightIsOn, b
 						GPU_NEXTGEN_BLOOM_t nextGenBloomState;
 						nextGenBloomState.m_bUseCustomBloomNextGen_Threshold = g_bUseCustomBloomNextGen_Threshold;
 						nextGenBloomState.m_fCustomBloomNextGen_Threshold = g_fCustomBloomNextGen_Threshold;
-						nextGenBloomState.m_bUseCustomBloomNextGen_tintExponent = g_bUseCustomBloomNextGen_Threshold;
+						nextGenBloomState.m_bUseCustomBloomNextGen_tintExponent = g_bUseCustomBloomNextGen_tintExponent;
 						nextGenBloomState.m_fCustomBloomNextGen_r = g_fCustomBloomNextGen_r;
 						nextGenBloomState.m_fCustomBloomNextGen_g = g_fCustomBloomNextGen_g;
 						nextGenBloomState.m_fCustomBloomNextGen_b = g_fCustomBloomNextGen_b;

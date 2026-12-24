@@ -106,6 +106,9 @@ C_EnvTonemapController::~C_EnvTonemapController( void )
 		g_bUseCustomAutoExposureMin = false;
 		g_bUseCustomAutoExposureMax = false;
 		g_bUseCustomBloomScale = false;
+		g_bUseNextGenBloom = false;
+		g_bUseCustomBloomNextGen_Threshold = false;
+		g_bUseCustomBloomNextGen_tintExponent = false;
 	}
 }
 

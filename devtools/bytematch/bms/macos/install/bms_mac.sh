@@ -11,6 +11,7 @@ fi
 export DYLD_LIBRARY_PATH="$GAMEROOT/bin${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$GAMEROOT/fonts.conf}"
 export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/ssl/cert.pem}"
+export LC_NUMERIC=C
 # Steam sets the app ID when it launches the game; started by hand, the game still runs as Black Mesa.
 export SteamAppId="${SteamAppId:-362890}"
 ulimit -n 2048

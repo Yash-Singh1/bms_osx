@@ -274,11 +274,12 @@ void ProxyGameUI::Initialize( CreateInterfaceFn appFactory )
 	m_pData->m_pExternalUI = (IProxyExternalUI *)m_pData->m_ExternalUIFactory( "ProxyExternalUI", NULL );
 
 	int argc = CommandLine()->ParmCount();
-	const char **argv = new const char *[ argc ];
+	const char **argv = new const char *[ argc + 1 ];
 	for ( int i = 0; i < argc; ++i )
 	{
 		argv[ i ] = CommandLine()->GetParm( i );
 	}
+	argv[ argc ] = NULL;
 	IProxyUIEngineClient *pEngineClient = GetProxyUIEngineClient();
 	m_pData->m_pExternalUI->initialize( pEngineClient, argc, argv );
 	delete[] argv;

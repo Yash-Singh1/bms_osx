@@ -128,6 +128,8 @@
 #if defined( LINUX ) && !defined( SWDS )
 #include <locale.h>
 #include "SDL.h"
+#elif defined( OSX ) && !defined( SWDS )
+#include <locale.h>
 #endif
 
 #include "ixboxsystem.h"
@@ -4079,7 +4081,9 @@ void Host_PostInit()
 						en_US, CurrentLocale, en_US );
 		SDL_ShowSimpleMessageBox( 0, "Warning", MessageText, GetAssertDialogParent() );
 	}
-#endif // LINUX
+#elif defined( OSX )
+	setlocale( LC_NUMERIC, "C" );
+#endif // LINUX || OSX
 
 #endif
 }

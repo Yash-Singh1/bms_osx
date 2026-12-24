@@ -69,6 +69,7 @@ BEGIN_DATADESC( CNewLightDir )	// base CBaseEntity
 	DEFINE_FIELD( lightName, FIELD_STRING ),	// +0x3f0
 	DEFINE_INPUTFUNC( FIELD_VOID, "TurnOnGodRays", InputTurnOnGodRays ),
 	DEFINE_INPUTFUNC( FIELD_VOID, "TurnOffGodRays", InputTurnOffGodRays ),
+	DEFINE_FUNCTION( ThinkGodRays ),
 END_DATADESC()
 
 void CC_NewLight_Picker_selection_clear()
@@ -262,6 +263,7 @@ void CNewLightDir::Spawn()
 	}
 
 	lightName = GetEntityName();
+	SetThink( &CNewLightDir::ThinkGodRays );
 }
 
 void CNewLightDir::TurnOnGodRays()

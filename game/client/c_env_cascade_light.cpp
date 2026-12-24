@@ -2540,7 +2540,6 @@ CSMQualityMode_t CCascadeLightManager::GetCSMQualityMode()
 	if ( nQualityMode != cl_csm_qualitymode.GetInt() )
 		cl_csm_qualitymode.SetValue( nQualityMode );
 
-#ifdef _MSC_VER
 	if ( nQualityMode > materials->GetCurrentConfigForVideoCard().m_nUnknown1 )
 	{
 		nQualityMode = materials->GetCurrentConfigForVideoCard().m_nUnknown1;
@@ -2548,10 +2547,4 @@ CSMQualityMode_t CCascadeLightManager::GetCSMQualityMode()
 	}
 
 	return (CSMQualityMode_t)nQualityMode;
-#else
-	if ( materials->GetCurrentConfigForVideoCard().m_nUnknown1 < nQualityMode )
-		cl_csm_qualitymode.SetValue( materials->GetCurrentConfigForVideoCard().m_nUnknown1 );
-
-	return (CSMQualityMode_t)clamp( nQualityMode, (int)CSMQUALITY_TOTAL_MODES, (int)CSMQUALITY_TOTAL_MODES );
-#endif
 }

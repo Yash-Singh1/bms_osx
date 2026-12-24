@@ -146,10 +146,10 @@ BEGIN_VS_SHADER_FLAGS( GBFast, "Help for GBFast", SHADER_NOT_EDITABLE )
 				flParams[10] = GetFloatParam( TREESWAYRADIUS, params, 300.0f );
 				flParams[11] = GetFloatParam( TREESWAYSTARTRADIUS, params, 0.2f );
 
-				flParams[8] = GetFloatParam( TREESWAYSPEED, params, 1.0f );
-				flParams[9] = GetFloatParam( TREESWAYSTRENGTH, params, 10.0f );
-				flParams[10] = GetFloatParam( TREESWAYSCRUMBLEFREQUENCY, params, 12.0f );
-				flParams[11] = GetFloatParam( TREESWAYSCRUMBLESTRENGTH, params, 10.0f );
+				flParams[12] = GetFloatParam( TREESWAYSPEED, params, 1.0f );
+				flParams[13] = GetFloatParam( TREESWAYSTRENGTH, params, 10.0f );
+				flParams[14] = GetFloatParam( TREESWAYSCRUMBLEFREQUENCY, params, 12.0f );
+				flParams[15] = GetFloatParam( TREESWAYSCRUMBLESTRENGTH, params, 10.0f );
 				pShaderAPI->SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_2, flParams, 4 );
 
 				float flLerpParams[4];
@@ -180,7 +180,7 @@ BEGIN_VS_SHADER_FLAGS( GBFast, "Help for GBFast", SHADER_NOT_EDITABLE )
 					vParms.x = params[ALPHATESTREFERENCE]->GetFloatValue();
 				}
 			}
-			pShaderAPI->SetPixelShaderConstant( 0, vParms.Base(), 4 );
+			pShaderAPI->SetPixelShaderConstant( 0, vParms.Base(), 1 );
 		}
 		Draw();
 	}
