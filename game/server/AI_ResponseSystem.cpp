@@ -23,7 +23,7 @@
 #include "fmtstr.h"
 #include "multiplay_gamerules.h"
 
-#ifdef BMS_WIN32_SERVER
+#if defined( BMS_WIN32_SERVER ) || defined( OSX )
 #include "steam/isteamugc.h"
 
 // Match the engine interface returned by IVEngineServer::GetWorkshop().
@@ -2914,7 +2914,7 @@ public:
 
 	IResponseSystem *PrecacheCustomResponseSystem( const char *scriptfile )
 	{
-#ifdef BMS_WIN32_SERVER
+#if defined( BMS_WIN32_SERVER ) || defined( OSX )
 		bool bHasWorkshopAddons = false;
 		if ( engine )
 		{

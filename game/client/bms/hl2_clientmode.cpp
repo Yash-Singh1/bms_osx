@@ -16,6 +16,7 @@
 #include "spectatorgui.h"
 #include "viewport_panel_names.h"
 #include "c_bms_player.h"
+#include "bms_weapon_base.h"
 #include "cdll_bounded_cvars.h"
 #include "materialsystem/imaterialsystemhardwareconfig.h"
 #include <vgui/IInput.h>
@@ -72,18 +73,6 @@ private:
 #endif
 };
 #endif
-
-// C_BaseCombatWeapon::GetWeaponFov() (retail vtable slot 413 Linux / 348 Windows) is missing from our headers
-FORCEINLINE float BmsGetWeaponFov( C_BlackMesaBaseWeapon *pWeapon )
-{
-#ifdef _MSC_VER
-	typedef float ( __thiscall *GetWeaponFovFn_t )( C_BlackMesaBaseWeapon * );
-	return ( *(GetWeaponFovFn_t **)pWeapon )[348]( pWeapon );
-#else
-	typedef float ( *GetWeaponFovFn_t )( C_BlackMesaBaseWeapon * );
-	return ( *(GetWeaponFovFn_t **)pWeapon )[413]( pWeapon );
-#endif
-}
 
 //-----------------------------------------------------------------------------
 // Purpose: this is the viewport that contains all the hud elements
@@ -184,7 +173,7 @@ float ClientModeBlackMesaNormal::GetViewModelFOV( void )
 	{
 		C_BlackMesaBaseWeapon *pWeapon = pPlayer->GetActiveBlackMesaWeapon();
 		if ( pWeapon )
-			return BmsGetWeaponFov( pWeapon );
+			return pWeapon->GetWeaponFov();
 	}
 
 	return 75.0f;

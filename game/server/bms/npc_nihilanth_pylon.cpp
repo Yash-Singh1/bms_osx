@@ -160,7 +160,8 @@ int CNPC_NihilanthPylon::OnTakeDamage( const CTakeDamageInfo &info )
 	if ( m_isDead )
 		return 0;
 
-	if ( info.GetAttacker() == m_pMyNihi || info.GetAttacker()->GetOwnerEntity() == m_pMyNihi )
+	CBaseEntity *pAttacker = info.GetAttacker();
+	if ( pAttacker && ( pAttacker == m_pMyNihi || pAttacker->GetOwnerEntity() == m_pMyNihi ) )
 	{
 		DevMsg( "xxxx NIHI Cant destroy his own crystals \n" );
 		return 0;
