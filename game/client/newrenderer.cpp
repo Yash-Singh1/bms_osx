@@ -2084,8 +2084,14 @@ void CNewRenderer::AddPointLight( newLightPoint_t *pLight )
 
 void CNewRenderer::RemovePointLight( newLightPoint_t *pLight )
 {
-	if ( pLight->m_Faces[0].m_nShadowType != NEWLIGHT_SHADOW_NONE )
-		FreePointShadowSlots( pLight );
+	for ( int i = 0; i < 6; i++ )
+	{
+		if ( pLight->m_Faces[i].m_nShadowType != NEWLIGHT_SHADOW_NONE )
+		{
+			FreePointShadowSlots( pLight );
+			break;
+		}
+	}
 
 	m_PointLights.FindAndFastRemove( pLight );
 	pLight->m_bRegistered = false;
@@ -2273,8 +2279,14 @@ void CNewRenderer::RemoveCodeLight( newCodeLight_Point_t *pLight )
 		return;
 	}
 
-	if ( pLight->m_Faces[0].m_nShadowType != NEWLIGHT_SHADOW_NONE )
-		FreePointShadowSlots( pLight );
+	for ( int i = 0; i < 6; i++ )
+	{
+		if ( pLight->m_Faces[i].m_nShadowType != NEWLIGHT_SHADOW_NONE )
+		{
+			FreePointShadowSlots( pLight );
+			break;
+		}
+	}
 
 	m_PointLightList0.FindAndFastRemove( pLight );
 	m_PointLightList1.FindAndFastRemove( pLight );
@@ -2657,21 +2669,18 @@ void CNewRenderer::UpdatePerCamera( CBase3dView *pView, const CViewSetup &view, 
 					continue;
 			}
 
-			for ( int j = 0; j < 6; j++ )
+			newCodeLight_Point_t *pLight = m_PointLightList0[i];
+			pLight->m_bDrawnThisFrame = true;
+			newLightShadowFace_t *pFaces = pLight->m_Faces;
+			for ( int k = 0; k < 6; k++ )
 			{
-				newCodeLight_Point_t *pLight = m_PointLightList0[i];
-				pLight->m_bDrawnThisFrame = true;
-				newLightShadowFace_t *pFaces = pLight->m_Faces;
-				for ( int k = 0; k < 6; k++ )
+				newLightShadowFace_t &face = pFaces[k];
+				if ( face.m_nShadowType > NEWLIGHT_SHADOW_NONE )
 				{
-					newLightShadowFace_t &face = pFaces[k];
-					if ( face.m_nShadowType > NEWLIGHT_SHADOW_NONE )
-					{
-						if ( face.m_nShadowType == NEWLIGHT_SHADOW_STATIC && face.m_bRendered )
-							continue;
-						face.m_nUpdateCount++;
-						face.m_bNeedsUpdate = true;
-					}
+					if ( face.m_nShadowType == NEWLIGHT_SHADOW_STATIC && face.m_bRendered )
+						continue;
+					face.m_nUpdateCount++;
+					face.m_bNeedsUpdate = true;
 				}
 			}
 
@@ -3121,14 +3130,11 @@ void CNewRenderer::UpdateSpotLights( const CViewSetup &view )
 		FreeCodeSpotLight( s_pExpiredLights[i] );
 	}
 
-	for ( int i = 0; i < m_PointLightList2.Count(); i++ )
+	for ( int i = 0; i < m_SpotLightList2.Count(); i++ )
 	{
-		newCodeLight_Point_t *pLight = m_PointLightList2[i];
-		pLight->m_vecOrigin = pLight->m_pAttachEntity->GetAbsOrigin() + *reinterpret_cast< Vector * >( pLight->m_nUnknown7a0 );
-		for ( int j = 0; j < 6; j++ )
-		{
-			pLight->m_Faces[j].m_vecOrigin = pLight->m_vecOrigin;
-		}
+		newCodeLight_Spot_t *pLight = m_SpotLightList2[i];
+		pLight->m_vecOrigin = pLight->m_pAttachEntity->GetAbsOrigin() + *reinterpret_cast< Vector * >( pLight->m_nUnknown494 );
+		pLight->m_Face.m_vecOrigin = pLight->m_vecOrigin;
 	}
 
 	for ( int i = 0; i < 4; i++ )
@@ -4125,7 +4131,7 @@ void CNewRenderer::RenderShadows( const CViewSetup &view )
 		pRenderContext->ClearColor4ub( 255, 255, 255, 255 );
 		pRenderContext->ClearBuffers( true, true );
 		pRenderContext->PopRenderTargetAndViewport();
-		pRenderContext->PushRenderTargetAndViewport( m_ShadowMapFlashlightRT, m_ShadowMapFlashlight, 0, 0, m_nShadowAtlasWidth, m_nShadowAtlasHeight );
+		pRenderContext->PushRenderTargetAndViewport( m_ShadowMapFlashlightRT, m_ShadowMapFlashlight, 0, 0, m_ShadowMapFlashlightRT->GetActualWidth(), m_ShadowMapFlashlightRT->GetActualHeight() );
 		pRenderContext->ClearColor4ub( 255, 255, 255, 255 );
 		pRenderContext->ClearBuffers( true, true );
 		pRenderContext->PopRenderTargetAndViewport();
