@@ -208,7 +208,7 @@ void DrawGB4Way_GBuffer( CBaseVSShader *pShader, IMaterialVar** params, IShaderD
 				}
 				if ( info.m_nSpeculargloss != -1 )
 				{
-					vBlendParams[ 32 ] = params[ info.m_nSpeculargloss ]->GetFloatValue();
+					vBlendParams[ 31 ] = params[ info.m_nSpeculargloss ]->GetFloatValue();
 				}
 				pContextData->m_SemiStaticCmdsOut.SetPixelShaderConstant( 0, vBlendParams, 8 );
 

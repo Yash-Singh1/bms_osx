@@ -135,7 +135,7 @@ BEGIN_VS_SHADER( BMS_Flare, "Help for BMS_Flare" )
 				params[FLARE_CHROMA_DISTORTIONZ]->GetFloatValue(),
 				0.0f
 			};
-			pShaderAPI->SetPixelShaderConstant( 0, vChromaDistortion, 1 );
+			pShaderAPI->SetPixelShaderConstant( 1, vChromaDistortion, 1 );
 		}
 		Draw();
 	}

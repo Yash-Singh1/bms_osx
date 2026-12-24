@@ -203,7 +203,7 @@ BEGIN_VS_SHADER_FLAGS( DepthWrite, "Help for Depth Write", SHADER_NOT_EDITABLE )
 #ifdef _MSC_VER
 			pShaderAPI->SetPixelShaderConstant( 0, vParms.Base(), 4 );
 #else
-			pShaderAPI->SetPixelShaderConstant( 0, vParms, ARRAYSIZE( vParms ) );
+			pShaderAPI->SetPixelShaderConstant( 0, vParms, 1 );
 #endif
 		}	// DYNAMIC_STATE
 

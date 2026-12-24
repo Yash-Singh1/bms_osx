@@ -110,7 +110,11 @@ BEGIN_VS_SHADER_FLAGS( ParticleSphere_DX9, "Help for BumpmappedEnvMap", SHADER_N
 
 			if ( params[DEPTHBLEND]->GetIntValue() )
 			{
-				pShaderAPI->BindStandardTexture( SHADER_SAMPLER1, TEXTURE_FRAME_BUFFER_FULL_DEPTH );
+				ITexture *pDepth = pShaderAPI->GetGBufferTexDepth();
+				if ( pDepth )
+					BindTexture( SHADER_SAMPLER1, pDepth, 0 );
+				else
+					pShaderAPI->BindStandardTexture( SHADER_SAMPLER1, TEXTURE_WHITE );
 			}
 
 			pShaderAPI->SetVertexShaderConstant( VERTEX_SHADER_SHADER_SPECIFIC_CONST_0, params[LIGHT_POSITION]->GetVecValue() );
