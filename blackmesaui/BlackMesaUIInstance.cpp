@@ -68,6 +68,7 @@
 #include <GL/glx.h>
 #endif
 
+#include <QVector>
 #include <locale.h>
 
 #undef KeyPress
@@ -77,6 +78,9 @@
 static const QEvent::Type UPDATE = QEvent::Type( QEvent::User + 4 );
 
 static QGuiApplication *s_guiApplicationReference;
+static int s_qtArgc = 0;
+static QVector<QByteArray> s_qtArgStorage;
+static QVector<char *> s_qtArgv;
 #ifdef Q_OS_MAC
 
 // QML sees input and hover only after the deferred deletes (OSX).
@@ -819,7 +823,21 @@ bool BlackMesaUIInstance::constructInstance( int argc, const char **argv )
 #else
 		QCoreApplication::setAttribute( Qt::AA_UseDesktopOpenGL );
 #endif
-		s_guiApplicationReference = new QGuiApplication( argc, const_cast<char **>( argv ) );
+		s_qtArgStorage.clear();
+		s_qtArgv.clear();
+		s_qtArgStorage.reserve( argc > 0 ? argc : 1 );
+		s_qtArgv.reserve( ( argc > 0 ? argc : 0 ) + 1 );
+		for ( int i = 0; i < argc; ++i )
+		{
+			s_qtArgStorage.append( QByteArray( argv && argv[i] ? argv[i] : "" ) );
+		}
+		for ( int i = 0; i < s_qtArgStorage.size(); ++i )
+		{
+			s_qtArgv.append( s_qtArgStorage[i].data() );
+		}
+		s_qtArgv.append( nullptr );
+		s_qtArgc = s_qtArgStorage.size();
+		s_guiApplicationReference = new QGuiApplication( s_qtArgc, s_qtArgv.data() );
 		setlocale( LC_NUMERIC, "C" );
 #if defined( Q_OS_WIN ) && !defined( _WIN64 )
 		QWindowsWindowFunctions::setWindowActivationBehavior( QWindowsWindowFunctions::AlwaysActivateWindow );
