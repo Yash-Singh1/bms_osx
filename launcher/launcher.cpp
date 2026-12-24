@@ -19,6 +19,7 @@
 	#include <sys/stat.h>
 	#include <fcntl.h>
 	#include <locale.h>
+	#include <stdlib.h>
 #elif defined ( _X360 )
 #else
 #error
@@ -1444,7 +1445,10 @@ DLL_EXPORT int LauncherMain( int argc, char **argv )
 	{
 		Warning( "WARNING: setlocale('%s') failed, using locale:'%s'. International characters may not work.\n", en_US, CurrentLocale );
 	}
-#endif // LINUX
+#elif defined( OSX )
+	setenv( "LC_NUMERIC", "C", 1 );
+	setlocale( LC_NUMERIC, "C" );
+#endif // LINUX || OSX
 
 #ifdef WIN32
 	SetAppInstance( hInstance );

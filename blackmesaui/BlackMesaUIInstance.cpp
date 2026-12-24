@@ -68,6 +68,8 @@
 #include <GL/glx.h>
 #endif
 
+#include <locale.h>
+
 #undef KeyPress
 #undef KeyRelease
 #undef FocusIn
@@ -818,6 +820,7 @@ bool BlackMesaUIInstance::constructInstance( int argc, const char **argv )
 		QCoreApplication::setAttribute( Qt::AA_UseDesktopOpenGL );
 #endif
 		s_guiApplicationReference = new QGuiApplication( argc, const_cast<char **>( argv ) );
+		setlocale( LC_NUMERIC, "C" );
 #if defined( Q_OS_WIN ) && !defined( _WIN64 )
 		QWindowsWindowFunctions::setWindowActivationBehavior( QWindowsWindowFunctions::AlwaysActivateWindow );
 #endif
