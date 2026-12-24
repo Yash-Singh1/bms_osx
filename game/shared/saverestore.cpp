@@ -111,18 +111,17 @@ static void Matrix3x4Offset( matrix3x4_t& dest, const matrix3x4_t& matrixIn, con
 	MatrixSetColumn( out, 3, dest );
 }
 
-// This does the necessary casting / extract to grab a pointer to a member function as a void *
-// UNDONE: Cast to BASEPTR or something else here?
-#define EXTRACT_INPUTFUNC_FUNCTIONPTR(x)		(*(inputfunc_t **)(&(x)))
-
 //-----------------------------------------------------------------------------
 // Purpose: Search this datamap for the name of this member function
 //			This is used to save/restore function pointers (convert pointer to text)
-// Input  : *function - pointer to member function
+// Input  : function - pointer to member function
 // Output : const char * - function name
 //-----------------------------------------------------------------------------
-const char *UTIL_FunctionToName( datamap_t *pMap, inputfunc_t *function )
+const char *UTIL_FunctionToName( datamap_t *pMap, inputfunc_t function )
 {
+	if ( !function )
+		return NULL;
+
 	while ( pMap )
 	{
 		for ( int i = 0; i < pMap->dataNumFields; i++ )
@@ -140,9 +139,7 @@ const char *UTIL_FunctionToName( datamap_t *pMap, inputfunc_t *function )
 #else
 #error
 #endif
-				inputfunc_t *pTest = EXTRACT_INPUTFUNC_FUNCTIONPTR(pMap->dataDesc[i].inputFunc);
-
-				if ( pTest == function )
+				if ( pMap->dataDesc[i].inputFunc == function )
 					return pMap->dataDesc[i].fieldName;
 			}
 		}
@@ -157,7 +154,7 @@ const char *UTIL_FunctionToName( datamap_t *pMap, inputfunc_t *function )
 //			This is used to save/restore function pointers (convert text back to pointer)
 // Input  : *pName - name of the member function
 //-----------------------------------------------------------------------------
-inputfunc_t *UTIL_FunctionFromName( datamap_t *pMap, const char *pName )
+inputfunc_t UTIL_FunctionFromName( datamap_t *pMap, const char *pName )
 {
 	while ( pMap )
 	{
@@ -179,7 +176,7 @@ inputfunc_t *UTIL_FunctionFromName( datamap_t *pMap, const char *pName )
 			{
 				if ( FStrEq( pName, pMap->dataDesc[i].fieldName ) )
 				{
-					return EXTRACT_INPUTFUNC_FUNCTIONPTR(pMap->dataDesc[i].inputFunc);
+					return pMap->dataDesc[i].inputFunc;
 				}
 			}
 		}
@@ -1151,7 +1148,17 @@ void CSave::WritePositionVector( const Vector *value, int count )
 void CSave::WriteFunction( datamap_t *pRootMap, const char *pname, inputfunc_t **data, int count )
 {
 	AssertMsg( count == 1, "Arrays of functions not presently supported" );
-	const char *functionName = UTIL_FunctionToName( pRootMap, *data );
+	inputfunc_t fn = NULL;
+	if ( data )
+	{
+		memcpy( &fn, data, sizeof( fn ) );
+	}
+	if ( !fn )
+	{
+		BufferField( pname, 1, "" );
+		return;
+	}
+	const char *functionName = UTIL_FunctionToName( pRootMap, fn );
 	if ( !functionName )
 	{
 		Warning( "Invalid function pointer in entity!\n" );
@@ -2249,44 +2256,16 @@ int CRestore::ReadFunction( datamap_t *pMap, inputfunc_t **pValue, int count, in
 	AssertMsg( count == 1, "Arrays of functions not presently supported" );
 	
 	if ( *pszFunctionName == 0 )
-#ifdef PLATFORM_64BITS
 	{
 		memset( pValue, 0, sizeof( inputfunc_t ) );
 	}
-#else
-		*pValue = NULL;
-#endif
 	else
 	{
-#ifdef PLATFORM_64BITS
-		// pValue addresses an inputfunc_t, not an inputfunc_t*. Word 0 of an
-		// ARM virtual method is a vtable offset; the virtual bit is in word 1.
-		// UTIL_FunctionFromName returns only word 0, so a restored think of
-		// {0x908, 0} is a direct jump to that offset. Copy both words.
-		COMPILE_TIME_ASSERT( sizeof( inputfunc_t ) == 2 * sizeof( void * ) );
-		inputfunc_t *pFunction = reinterpret_cast<inputfunc_t *>( pValue );
-		memset( pFunction, 0, sizeof( *pFunction ) );
-		bool found = false;
-		for ( datamap_t *pSearch = pMap; pSearch; pSearch = pSearch->baseMap )
-		{
-			for ( int i = 0; i < pSearch->dataNumFields; i++ )
-			{
-				if ( ( pSearch->dataDesc[i].flags & FTYPEDESC_FUNCTIONTABLE ) &&
-					 FStrEq( pszFunctionName, pSearch->dataDesc[i].fieldName ) )
-				{
-					memcpy( pFunction, &pSearch->dataDesc[i].inputFunc, sizeof( *pFunction ) );
-					found = true;
-					break;
-				}
-			}
-			if ( found )
-				break;
-		}
-		if ( !found )
-			Msg( "Failed to find function %s\n", pszFunctionName );
-#else
-		*pValue = UTIL_FunctionFromName( pMap, pszFunctionName );
-#endif
+		// pValue addresses an inputfunc_t, not an inputfunc_t*. Copy the full
+		// member function pointer (both words on 64-bit POSIX / ARM64) so the
+		// virtual bit and this-adjustment are preserved.
+		inputfunc_t fn = UTIL_FunctionFromName( pMap, pszFunctionName );
+		memcpy( pValue, &fn, sizeof( fn ) );
 	}
 
 	return 0;
@@ -3602,11 +3581,11 @@ static void AuditPointerFieldsOn( CBaseEntity *pEnt, void *pBase, datamap_t *pMa
 			}
 			else if ( pField->fieldType == FIELD_FUNCTION )
 			{
-				inputfunc_t *pFn = (inputfunc_t *)pData;
-				inputfunc_t *pExtract = EXTRACT_INPUTFUNC_FUNCTIONPTR( *pFn );
-				if ( !pExtract )
+				inputfunc_t fn = NULL;
+				memcpy( &fn, pData, sizeof( fn ) );
+				if ( !fn )
 					continue;
-				const char *psz = UTIL_FunctionToName( pEnt->GetDataDescMap(), pExtract );
+				const char *psz = UTIL_FunctionToName( pEnt->GetDataDescMap(), fn );
 				Msg( "SR_PTR %s #%d %s FUNCTION -> %s\n",
 					 pEnt->GetClassname(), pEnt->entindex(), pField->fieldName,
 					 psz ? psz : "?" );
