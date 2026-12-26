@@ -2,6 +2,8 @@
 
 This is a native macOS port of [Black Mesa](https://store.steampowered.com/app/362890/Black_Mesa/): a decomp of Black Mesa built off the TF2 2018 Source Engine leak and `nillerusr`'s build system. It runs the Black Mesa you own on Steam.
 
+The [experimental WASI build](devtools/bytematch/bms/wasm/README.md) has separate instructions for host developers.
+
 ## Building & Installing
 
 Clone the repository with its submodules and run every command below from inside it:

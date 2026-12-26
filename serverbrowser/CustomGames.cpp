@@ -211,7 +211,7 @@ bool CCustomGames::CheckTagFilter( gameserveritem_t &server )
 		V_SplitString( m_szTagFilter, ",", TagList );
 		for ( int i = 0; i < TagList.Count(); i++ )
 		{
-#ifdef OSX
+#if defined(OSX) || defined(__wasi__)
 			if ( ( Q_strnistr( server.m_szGameTags, TagList[i], MAX_TAG_CHARACTERS ) != NULL ) == TagsExclude() )
 #else
 			if ( ( Q_strnistr( server.m_szGameTags, TagList[i], MAX_TAG_CHARACTERS ) > 0 ) == TagsExclude() )

@@ -2129,6 +2129,12 @@ void SV_CreateBaseline (void)
 //-----------------------------------------------------------------------------
 void SV_InitGameServerSteam()
 {
+#if defined(__wasi__) && defined(NO_STEAM)
+    // the local datagram provider has no Internet matchmaking backend.
+    if(sv.IsMultiplayer()) {
+        sv_lan.SetValue(true);
+    }
+#else
 	if ( sv.IsMultiplayer() )
 	{
 		Steam3Server().Activate( CSteam3Server::eServerTypeNormal );
@@ -2138,6 +2144,7 @@ void SV_InitGameServerSteam()
 			serverGameDLL->GameServerSteamAPIActivated();
 		}
 	}
+#endif
 }
 
 //-----------------------------------------------------------------------------

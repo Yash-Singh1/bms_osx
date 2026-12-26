@@ -2310,6 +2310,9 @@ bool CBaseFileSystem::UnzipFile( const char *pFileName, const char *pPath, const
 void CBaseFileSystem::RemoveAllSearchPaths( void )
 {
 	AUTO_LOCK( m_SearchPathsMutex );
+#ifdef __wasi__
+    m_wasiPaths.reset();
+#endif
 	m_SearchPaths.Purge();
 	//m_PackFileHandles.Purge();
 }
@@ -5196,6 +5199,12 @@ CBaseFileSystem::CSearchPath::~CSearchPath( void )
 //-----------------------------------------------------------------------------
 CBaseFileSystem::CSearchPath *CBaseFileSystem::CSearchPathsIterator::GetFirst()
 {
+#ifdef __wasi__
+    if(!m_snapshot) {
+        return &m_EmptySearchPath;
+    }
+    const auto& m_SearchPaths = *m_snapshot;
+#endif
 	if ( m_SearchPaths.Count() )
 	{
 		m_visits.Reset();
@@ -5211,6 +5220,12 @@ CBaseFileSystem::CSearchPath *CBaseFileSystem::CSearchPathsIterator::GetFirst()
 //-----------------------------------------------------------------------------
 CBaseFileSystem::CSearchPath *CBaseFileSystem::CSearchPathsIterator::GetNext()
 {
+#ifdef __wasi__
+    if(!m_snapshot) {
+        return nullptr;
+    }
+    auto& m_SearchPaths = *m_snapshot;
+#endif
 	CSearchPath *pSearchPath = NULL;
 
 	for ( m_iCurrent++; m_iCurrent < m_SearchPaths.Count(); m_iCurrent++ )
@@ -5269,8 +5284,23 @@ CBaseFileSystem::CSearchPath *CBaseFileSystem::CSearchPathsIterator::GetNext()
 	return NULL;
 }
 
+#ifdef __wasi__
+void CBaseFileSystem::CSearchPathsIterator::CopySearchPaths( CBaseFileSystem *pFileSystem )
+{
+    const auto& searchPaths = pFileSystem->m_SearchPaths;
+    // compare under the existing lock so remounts and reordering also invalidate the snapshot.
+    // one retained reference per VPK is enough for all iterators on the same version.
+    auto& cached = pFileSystem->m_wasiPaths;
+    if(cached && cached->Count() == searchPaths.Count() && (!searchPaths.Count() || !memcmp(cached->Base(), searchPaths.Base(), searchPaths.Count() * sizeof(CSearchPath)))) {
+        m_snapshot = cached;
+        return;
+    }
+    m_snapshot = std::make_shared<CUtlVector<CSearchPath>>();
+    auto& m_SearchPaths = *m_snapshot;
+#else
 void CBaseFileSystem::CSearchPathsIterator::CopySearchPaths( const CUtlVector<CSearchPath>	&searchPaths )
 {
+#endif
 	m_SearchPaths = searchPaths;
 	for ( int i = 0; i <  m_SearchPaths.Count(); i++ )
 	{
@@ -5283,6 +5313,9 @@ void CBaseFileSystem::CSearchPathsIterator::CopySearchPaths( const CUtlVector<CS
 			m_SearchPaths[i].GetPackedStore()->AddRef();
 		}
 	}
+#ifdef __wasi__
+    cached = m_snapshot;
+#endif
 }
 
 //-----------------------------------------------------------------------------

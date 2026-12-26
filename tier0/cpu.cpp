@@ -25,7 +25,7 @@ const tchar* GetProcessorVendorId();
 
 static bool cpuid(unsigned long function, unsigned long& out_eax, unsigned long& out_ebx, unsigned long& out_ecx, unsigned long& out_edx)
 {
-#if defined(PLATFORM_ARM64)
+#if defined(PLATFORM_ARM64) || defined(__wasi__)
 	return false;
 #elif defined(OSX) && defined(__x86_64__)
 	unsigned int eax, ebx, ecx, edx;
@@ -333,7 +333,9 @@ static bool CheckRDTSCTechnology(void)
 // Return the Processor's vendor identification string, or "Generic_x86" if it doesn't exist on this CPU
 const tchar* GetProcessorVendorId()
 {
-#if defined(PLATFORM_ARM64)
+#if defined(__wasi__)
+    return "WebAssembly";
+#elif defined(PLATFORM_ARM64)
 	return "Apple";
 #elif defined( _X360 ) || defined( _PS3 )
 	return "PPC";
@@ -468,6 +470,8 @@ static int64 CalculateClockSpeed()
 #else
 	return 3200000000LL;
 #endif
+#elif defined(__wasi__)
+    return 1000000000LL;
 #elif defined(POSIX)
 	int64 freq =(int64)CalculateCPUFreq();
 	if ( freq == 0 ) // couldn't calculate clock speed
@@ -517,6 +521,14 @@ const CPUInformation* GetCPUInformation()
 #elif defined( _X360 )
 	pi.m_nPhysicalProcessors = 3;
 	pi.m_nLogicalProcessors  = 6;
+#elif defined(__wasi__)
+    const auto processors = [](const char* name, unsigned fallback) {
+        const auto* value = getenv(name);
+        const auto  count = value ? strtoul(value, nullptr, 10) : 0;
+        return static_cast<unsigned char>(count && count <= 255 ? count : fallback);
+    };
+    pi.m_nLogicalProcessors  = processors("BMS_CPUS", 1);
+    pi.m_nPhysicalProcessors = processors("BMS_CORES", pi.m_nLogicalProcessors);
 #elif defined(_LINUX)
 	// TODO: poll /dev/cpuinfo when we have some benefits from multithreading
 	FILE *fpCpuInfo = fopen( "/proc/cpuinfo", "r" );

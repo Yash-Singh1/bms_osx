@@ -1744,6 +1744,12 @@ void GLMContext::ResolveTex( CGLMTex *tex, bool forceDirty )
 
 void GLMContext::PreloadTex( CGLMTex *tex, bool force )
 {
+#ifdef __wasi__
+    // a dummy draw would upload every mip to the remote GPU only to evict it
+    // again before its first real use. Keep the CPU copy ready for demand.
+    tex->m_texPreloaded = true;
+    return;
+#endif
 	// if conditions allow (i.e. a drawing surface is active)
 	// bind the texture on TMU 15
 	// set up a dummy program to sample it but not write (use 'discard')
@@ -3386,7 +3392,7 @@ void GLMContext::Present( CGLMTex *tex )
 	m_nTotalVSUniformCalls = 0, m_nTotalVSUniformBoneCalls = 0, m_nTotalVSUniformsSet = 0, m_nTotalVSUniformsBoneSet = 0, m_nTotalPSUniformCalls = 0, m_nTotalPSUniformsSet = 0;
 #endif
 
-#ifndef OSX
+#if !defined(OSX) && !defined(__wasi__)
 	GLMGPUTimestampManagerTick();
 #endif
 }
@@ -3523,10 +3529,12 @@ GLMContext::GLMContext( IDirect3DDevice9 *pDevice, GLMDisplayParams *params )
 	{
 		m_drawingLangAtFrameStart = m_drawingLang = kGLMGLSL;
 	}
+#ifndef __wasi__
 	if ( CommandLine()->FindParm("-arbmode") && !CommandLine()->FindParm("-glslcontrolflow") )
 	{
 		m_drawingLangAtFrameStart = m_drawingLang = kGLMARB;
 	}
+#endif
 
 	// proceed with rest of init
 	
@@ -3841,7 +3849,9 @@ GLMContext::~GLMContext	()
 #line 2894
 #endif
 #ifndef OSX
+	#ifndef __wasi__
 	GLMGPUTimestampManagerDeinit();
+#endif
 		
 	for ( uint t = 0; t < cNumPinnedMemoryBuffers; t++ )
 	{

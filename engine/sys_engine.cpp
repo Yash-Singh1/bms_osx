@@ -381,7 +381,10 @@ void CEngine::Frame( void )
 				// the other logical hyperthread core if the CPU supports it)
 				for (int i = 2000; i >= 0; --i)
 				{
-#if defined(PLATFORM_ARM64)
+#if defined(__wasi__)
+                    ThreadPause();
+                    break;
+#elif defined(PLATFORM_ARM64)
 					ThreadPause(); ThreadPause(); ThreadPause(); ThreadPause();
 #elif defined(POSIX)
 					__asm( "pause" ); __asm( "pause" ); __asm( "pause" ); __asm( "pause" );

@@ -57,6 +57,10 @@
 #include "networkstringtable.h"
 #include "tier1/callqueue.h"
 
+#ifdef __wasi__
+#include "vstdlib/jobthread.h"
+#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -1341,6 +1345,32 @@ void Mod_LoadWorldlights( CMapLoadHelper &lh, bool bIsHDR )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+#ifdef __wasi__
+// only process disjoint BSP arrays here. Hunk allocations, material
+// references and surface registration stay on the loading thread.
+template<class Work>
+static bool PrepareMapRanges(const char* label, int count, Work work) {
+    if(count < 16384 || !g_pThreadPool || g_pThreadPool->NumThreads() < 2) {
+        return false;
+    }
+    struct Range {
+        Work* compute = {};
+        int   first   = {};
+        int   end     = {};
+    };
+    Range     ranges[32] = {};
+    const int blocks     = MIN(32, (count + 4095) / 4096);
+    const int width      = (count + blocks - 1) / blocks;
+    for(int i = 0; i < blocks; ++i) {
+        ranges[i] = {&work, i * width, MIN(count, (i + 1) * width)};
+    }
+    ParallelProcess(label, ranges, unsigned(blocks), +[](Range& range) {
+        (*range.compute)(range.first, range.end);
+    });
+    return true;
+}
+#endif
+
 void Mod_LoadVertices( void )
 {
 	dvertex_t	*in;
@@ -1359,6 +1389,17 @@ void Mod_LoadVertices( void )
 
 	lh.GetMap()->vertexes = out;
 	lh.GetMap()->numvertexes = count;
+#ifdef __wasi__
+    if(PrepareMapRanges("BSP vertices", count, [=](int first, int end) {
+        for(int index = first; index < end; ++index) {
+            out[index].position[0] = in[index].point[0];
+            out[index].position[1] = in[index].point[1];
+            out[index].position[2] = in[index].point[2];
+        }
+    })) {
+        return;
+    }
+#endif
 
 	for ( i=0 ; i<count ; i++, in++, out++)
 	{
@@ -2053,6 +2094,19 @@ void Mod_LoadFaces( void )
 
 	worldbrushdata_t *pBrushData = lh.GetMap();
 
+#ifdef __wasi__
+    CUtlVector<byte> styles;
+    if(count >= 16384) {
+        styles.SetCount(count);
+    }
+    auto* const flags    = styles.Base();
+    auto* const light    = pBrushData->lightdata;
+    const bool  prepared = PrepareMapRanges("BSP surface lighting", count, [=](int first, int end) {
+        for(int index = first; index < end; ++index) {
+            flags[index] = Mod_LoadSurfaceLightingV1(pLighting + index, in + index, light);
+        }
+    });
+#endif
 	for ( surfnum=0 ; surfnum<count ; ++surfnum, ++in, ++out1, ++out2, ++pLighting )
 	{
 		SurfaceHandle_t surfID = SurfaceHandleFromIndex( surfnum, pBrushData );
@@ -2093,8 +2147,12 @@ void Mod_LoadFaces( void )
 		}
 
 		// lighting info
+#ifdef __wasi__
+        if(prepared ? flags[surfnum] : Mod_LoadSurfaceLightingV1(pLighting, in, light)) {
+#else
 		if ( Mod_LoadSurfaceLightingV1( pLighting, in, lh.GetMap()->lightdata ) )
 		{
+#endif
 			MSurf_Flags( surfID ) |= SURFDRAW_HASLIGHTSYTLES;
 		}
 

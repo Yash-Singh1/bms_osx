@@ -6,7 +6,11 @@
 // $NoKeywords: $
 //===========================================================================//
 
+#ifdef __wasi__
+#include "shaderlib/cshader.h"
+#else
 #include "shaderlib/CShader.h"
+#endif
 
 #include "debugluxel_ps20b.inc"
 #include "debugluxel_ps20.inc"

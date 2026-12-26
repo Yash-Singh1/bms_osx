@@ -923,6 +923,11 @@ void CDownloadManager::StartNewDownload()
 
 		m_lastPercent = 0;
 
+#ifdef __wasi__
+        // the host supplies complete packages. Remote HTTP downloads are unavailable.
+        m_activeRequest->status     = HTTP_ERROR;
+        m_activeRequest->threadDone = true;
+#else
 		// Start the thread
 		DWORD threadID;
 		VCRHook_CreateThread(NULL, 0, 
@@ -932,6 +937,7 @@ void CDownloadManager::StartNewDownload()
 			DownloadThread, m_activeRequest, 0, (unsigned long int *)&threadID );
 
 		ThreadDetach( ( ThreadHandle_t )threadID );
+#endif
 	}
 	else
 	{
@@ -1072,6 +1078,11 @@ class CDownloadSystem : public IDownloadSystem
 public:
 	virtual DWORD CreateDownloadThread( RequestContext_t *pContext )
 	{
+#ifdef __wasi__
+        pContext->status     = HTTP_ERROR;
+        pContext->threadDone = true;
+        return 0;
+#else
 		DWORD nThreadID;
 		VCRHook_CreateThread(NULL, 0,
 #ifdef POSIX
@@ -1081,6 +1092,7 @@ public:
 
 		ThreadDetach( ( ThreadHandle_t )nThreadID );
 		return nThreadID;
+#endif
 	}
 };
 

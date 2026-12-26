@@ -526,10 +526,14 @@ void CGameUI::Start()
 	{
 		// setup config file directory
 		char szConfigDir[512];
+#if defined(__wasi__)
+        Q_strncpy(szConfigDir, "/saves/config", sizeof(szConfigDir));
+#else
 		Q_strncpy( szConfigDir, m_szPlatformDir, sizeof( szConfigDir ) );
 		Q_strncat( szConfigDir, "config", sizeof( szConfigDir ), COPY_ALL_CHARACTERS );
 
 		Msg( "Steam config directory: %s\n", szConfigDir );
+#endif
 
 		g_pFullFileSystem->AddSearchPath(szConfigDir, "CONFIG");
 		g_pFullFileSystem->CreateDirHierarchy("", "CONFIG");
@@ -942,8 +946,14 @@ void CGameUI::OnDisconnectFromServer( uint8 eSteamLoginFailure )
 //-----------------------------------------------------------------------------
 // Purpose: activates the loading dialog on level load start
 //-----------------------------------------------------------------------------
+#ifdef __wasi__
+#include <bms_host.h>
+#endif
 void CGameUI::OnLevelLoadingStarted( const char *levelName, bool bLocalServer, bool bShowProgressDialog )
 {
+#ifdef __wasi__
+    bms_host_event(BMS_LEVEL_START, 0);
+#endif
 	g_VModuleLoader.PostMessageToAllModules( new KeyValues( "LoadingStarted" ) );
 
 	// notify
@@ -968,6 +978,9 @@ void CGameUI::OnLevelLoadingStarted( const char *levelName, bool bLocalServer, b
 //-----------------------------------------------------------------------------
 void CGameUI::OnLevelLoadingFinished(bool bError, const char *failureReason, const char *extendedReason)
 {
+#ifdef __wasi__
+    bms_host_event(bError ? BMS_MENU : BMS_LEVEL_READY, 100);
+#endif
 	StopProgressBar( bError, failureReason, extendedReason );
 
 	// notify all the modules
@@ -993,6 +1006,11 @@ void CGameUI::OnLevelLoadingFinished(bool bError, const char *failureReason, con
 //-----------------------------------------------------------------------------
 bool CGameUI::UpdateProgressBar(float progress, const char *statusText)
 {
+#ifdef __wasi__
+    if(progress >= 0.f && progress <= 1.f) {
+        bms_host_event(BMS_LEVEL_PROGRESS, unsigned(progress * 100.f));
+    }
+#endif
 	// if either the progress bar or the status text changes, redraw the screen
 	bool bRedraw = false;
 

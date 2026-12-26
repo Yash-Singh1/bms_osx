@@ -24,7 +24,11 @@
 
 #if !defined(OSX)
 	#include <sys/fcntl.h>
-	#include <sys/unistd.h>
+	#ifdef __wasi__
+		#include <unistd.h>
+	#else
+		#include <sys/unistd.h>
+	#endif
 	#define sem_unlink( arg )
 	#define OS_TO_PTHREAD(x) (x)
 #else
@@ -266,6 +270,9 @@ bool ThreadIsThreadIdRunning( ThreadId_t uThreadId )
 	int priority;
 	return (sys_ppu_thread_get_priority( uThreadId, &priority ) == CELL_OK );
 
+#elif defined(__wasi__)
+    // CThread::Cleanup clears the handle on exit. WASI has no signal probes.
+    return uThreadId != 0;
 #elif defined(POSIX)
 	pthread_t thread = OS_TO_PTHREAD(uThreadId);
 	if ( thread )
@@ -295,6 +302,8 @@ int ThreadGetPriority( ThreadHandle_t hThread )
 
 #ifdef _WIN32
 	return ::GetThreadPriority( (HANDLE)hThread );
+#elif defined(__wasi__)
+    return TP_PRIORITY_NORMAL;
 #else
 	struct sched_param thread_param;
 	int policy;
@@ -314,6 +323,8 @@ bool ThreadSetPriority( ThreadHandle_t hThread, int priority )
 
 #ifdef _WIN32
 	return ( SetThreadPriority(hThread, priority) != 0 );
+#elif defined(__wasi__)
+    return priority == TP_PRIORITY_NORMAL;
 #elif defined(POSIX)
 	struct sched_param thread_param; 
 	thread_param.sched_priority = priority; 
@@ -457,7 +468,7 @@ void ThreadSetDebugName( ThreadId_t id, const char *pszName )
 		{
 		}
 	}
-#elif defined( _LINUX )
+#elif defined(_LINUX) && !defined(__wasi__)
 	// As of glibc v2.12, we can use pthread_setname_np.
 	typedef int (pthread_setname_np_func)(pthread_t, const char *);
 	static pthread_setname_np_func *s_pthread_setname_np_func = (pthread_setname_np_func *)dlsym(RTLD_DEFAULT, "pthread_setname_np");
@@ -1929,6 +1940,8 @@ int CThread::GetPriority() const
 {
 #ifdef _WIN32
 	return GetThreadPriority(m_hThread);
+#elif defined(__wasi__)
+    return TP_PRIORITY_NORMAL;
 #elif defined(POSIX)
 	struct sched_param thread_param;
 	int policy;
@@ -2034,6 +2047,8 @@ bool CThread::Terminate(int exitCode)
 	CloseHandle( m_hThread );
 	m_hThread = NULL;
 	Cleanup();
+#elif defined(__wasi__)
+    return false;
 #elif defined(POSIX)
 	pthread_kill( m_threadId, SIGKILL );
 	Cleanup();
@@ -2067,6 +2082,8 @@ void CThread::Yield()
 {
 #ifdef _WIN32
 	::Sleep(0);
+#elif defined(__wasi__)
+	sched_yield();
 #elif defined(POSIX)
 	pthread_yield();
 #endif
@@ -2147,7 +2164,11 @@ CThread::ThreadProc_t CThread::GetThreadProc()
 
 unsigned __stdcall CThread::ThreadProc(LPVOID pv)
 {
+#ifdef __wasi__
+    std::unique_ptr<ThreadInit_t> pInit(static_cast<ThreadInit_t*>(pv));
+#else
   std::auto_ptr<ThreadInit_t> pInit((ThreadInit_t *)pv);
+#endif
   
 #ifdef _X360
         // Make sure all threads are consistent w.r.t floating-point math

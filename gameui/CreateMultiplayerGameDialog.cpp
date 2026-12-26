@@ -107,7 +107,15 @@ bool CCreateMultiplayerGameDialog::OnOK(bool applyOnly)
 
 	// get these values from m_pServerPage and store them temporarily
 	char szMapName[64], szHostName[64], szPassword[64];
+#ifdef __wasi__
+    const auto* selected = m_pServerPage->GetMapName();
+    if(!selected || !*selected) {
+        return false;
+    }
+    V_strncpy(szMapName, selected, sizeof(szMapName));
+#else
 	strncpy(szMapName, m_pServerPage->GetMapName(), sizeof( szMapName ));
+#endif
 	strncpy(szHostName, m_pGameplayPage->GetHostName(), sizeof( szHostName ));
 	strncpy(szPassword, m_pGameplayPage->GetPassword(), sizeof( szPassword ));
 
@@ -134,12 +142,31 @@ bool CCreateMultiplayerGameDialog::OnOK(bool applyOnly)
 	engine->ClientCmd_Unrestricted( "sv_cheats 1\nexec config_deathmatch.cfg\nsv_cheats 0\n" );
 
 	// create the command to execute
+#ifdef __wasi__
+    // a local listen server keeps the current mp_teamplay setting. The
+    // client and server both use the same host-provided datagram transport.
+    szHostName[sizeof(szHostName) - 1] = 0;
+    szPassword[sizeof(szPassword) - 1] = 0;
+    szMapName[sizeof(szMapName) - 1]   = 0;
+    if(Q_strnicmp(szMapName, "dm_", 3) || strspn(szMapName, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != strlen(szMapName)) {
+        return false;
+    }
+    for(char* field : {szHostName, szPassword}) {
+        for(char* p = field; *p; ++p) {
+            if(*p == '"' || *p == ';' || *p == '\n' || *p == '\r') {
+                *p = '_';
+            }
+        }
+    }
+    Q_snprintf(szMapCommand, sizeof(szMapCommand), "wait\nwait\nsv_lan 1\nmp_coop 0\nmaxplayers %i\nsv_password \"%s\"\nhostname \"%s\"\nprogress_enable\nmap %s\n", MAX(2, m_pGameplayPage->GetMaxPlayers()), szPassword, szHostName, szMapName);
+#else
 	Q_snprintf(szMapCommand, sizeof( szMapCommand ), "wait\nwait\nsv_lan 0\nsetmaster enable\nmaxplayers %i\nsv_password \"%s\"\nhostname \"%s\"\nprogress_enable\nmap %s\n",
 		m_pGameplayPage->GetMaxPlayers(),
 		szPassword,
 		szHostName,
 		szMapName
 	);
+#endif
 
 	// exec
 	engine->ClientCmd_Unrestricted(szMapCommand);

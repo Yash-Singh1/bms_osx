@@ -3244,10 +3244,14 @@ void CMaterialSystem::CacheUsedMaterials( )
 			pMat->Precache();
 		}
 	}
+#ifndef __wasi__
+    // a virtual GPU keeps its backing store separately. Drawing every material
+    // here displaces the working set before the first playable frame.
 	if ( mat_forcemanagedtextureintohardware.GetBool() )
 	{
 		TextureManager()->ForceAllTexturesIntoHardware();
 	}
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -3649,11 +3653,16 @@ static const char *GetMatString( enum MaterialThreadMode_t ThreadMode )
 }
 #endif
 
+#ifdef __wasi__
+// the WASI window and its GL context stay on their original producer.
+ConVar mat_queue_mode("mat_queue_mode", "0", FCVAR_ARCHIVE, "WASI submits all rendering on the context thread", true, 0.f, true, 0.f);
+#else
 ConVar mat_queue_mode( "mat_queue_mode", "-1", FCVAR_ARCHIVE, "The queue/thread mode the material system should use: -1=default, 0=synchronous single thread"
 #ifdef MAT_QUEUE_MODE_PROFILE
 	", 1=queued single thread"
 #endif
 	", 2=queued multithreaded", true, -2.0f, true, 2.0f );
+#endif
 
 ConVar mat_queue_report( "mat_queue_report", "0", FCVAR_ARCHIVE, "Report thread stalls.  Positive number will filter by stalls >= time in ms.  -1 reports all locks." );
 

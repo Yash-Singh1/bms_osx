@@ -7,7 +7,9 @@
 #if defined( USE_SDL )
 #undef PROTECTED_THINGS_ENABLE
 #include "SDL.h"
+#ifndef __wasi__
 #include "SDL_syswm.h"
+#endif
 #endif
 
 #if defined( _WIN32 ) && !defined( _X360 )

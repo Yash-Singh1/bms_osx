@@ -4256,7 +4256,9 @@ ZRESULT TUnzip::Unzip(int index,void *dst,unsigned int len,DWORD flags)
 		tv[0].tv_usec = 0;
 		tv[1].tv_sec = ze.mtime;
 		tv[1].tv_usec = 0;
+#ifndef __wasi__
 		futimes( (int)(intptr_t)h, tv );
+#endif
 #endif
 	}
 	if (flags!=ZIP_HANDLE) 

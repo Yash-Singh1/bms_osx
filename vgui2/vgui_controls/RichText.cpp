@@ -2621,7 +2621,7 @@ int RichText::ParseTextStringForUrls( const char *text, int startPos, char *pchU
 			// get the url
 			i += Q_strlen( "<a href=" );
 			const char *pchURLEnd = Q_strstr( text + i, ">" );
-#ifdef OSX
+#if defined(OSX) || defined(__wasi__)
 			Q_strncpy( pchURL, text + i, min( (int)( pchURLEnd - text - i + 1 ), cchURL ) );
 #else
 			Q_strncpy( pchURL, text + i, min( pchURLEnd - text - i + 1, cchURL ) );
@@ -2630,7 +2630,7 @@ int RichText::ParseTextStringForUrls( const char *text, int startPos, char *pchU
             
 			// get the url text
 			pchURLEnd = Q_strstr( text, "</a>" );
-#ifdef OSX
+#if defined(OSX) || defined(__wasi__)
 			Q_strncpy( pchURLText, text + i, min( (int)( pchURLEnd - text - i + 1 ), cchURLText ) );
 #else
 			Q_strncpy( pchURLText, text + i, min( pchURLEnd - text - i + 1, cchURLText ) );

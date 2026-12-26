@@ -6,7 +6,8 @@
 //
 //=============================================================================
 
-#ifndef THREADTOOLS_H
+#ifndef BMS_OSX_PUBLIC_TIER0_THREADTOOLS_H
+#define BMS_OSX_PUBLIC_TIER0_THREADTOOLS_H
 #define THREADTOOLS_H
 
 #include "tier0/type_traits.h"
@@ -32,7 +33,6 @@
 #endif
 
 #if defined( _WIN32 )
-#pragma once
 #pragma warning(push)
 #pragma warning(disable:4251)
 #endif
@@ -149,6 +149,8 @@ inline void ThreadPause()
 	_mm_pause();
 #elif defined(PLATFORM_ARM64)
 	__asm__ __volatile__( "yield" );
+#elif defined(__wasi__)
+    sched_yield();
 #elif POSIX
 	__asm __volatile( "pause" );
 #elif defined( _X360 )
@@ -1856,4 +1858,4 @@ template<class T> FORCEINLINE T ReadVolatileMemory( T const *pPtr )
 #pragma warning(pop)
 #endif
 
-#endif // THREADTOOLS_H
+#endif // BMS_OSX_PUBLIC_TIER0_THREADTOOLS_H

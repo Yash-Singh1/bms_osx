@@ -180,7 +180,7 @@ float _SSE_RSqrtFast(float x)
 	Assert( s_bMathlibInitialized );
 
 	float rroot;
-#if defined(PLATFORM_ARM64)
+#if defined(PLATFORM_ARM64) || defined(__wasi__)
         rroot = _SSE_RSqrtAccurate(x);
 #elif _WIN32
 	_asm
@@ -217,7 +217,13 @@ float FASTCALL _SSE_VectorNormalize (Vector& vec)
 	// be much of a performance win, considering you will very likely miss 3 branch predicts in a row.
 	if ( v[0] || v[1] || v[2] )
 	{
-#if defined(PLATFORM_ARM64)
+#if defined(__wasi__)
+        radius = sqrtf(vec.LengthSqr());
+        const float rsqrt = 1.0f / radius;
+        r[0] = v[0] * rsqrt;
+        r[1] = v[1] * rsqrt;
+        r[2] = v[2] * rsqrt;
+#elif defined(PLATFORM_ARM64)
 		float rsqrt = _SSE_RSqrtAccurate( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
 		r[0] = v[0] * rsqrt;
 		r[1] = v[1] * rsqrt;
@@ -296,7 +302,7 @@ void FASTCALL _SSE_VectorNormalizeFast (Vector& vec)
 float _SSE_InvRSquared(const float* v)
 {
 	float	inv_r2 = 1.f;
-#if defined(PLATFORM_ARM64)
+#if defined(PLATFORM_ARM64) || defined(__wasi__)
 	return 1.0f / MAX( 1.0f, v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
 #elif _WIN32
 	_asm { // Intel SSE only routine
@@ -391,7 +397,7 @@ typedef __m64 v2si;   // vector of 2 int (mmx)
 
 void _SSE_SinCos(float x, float* s, float* c)
 {
-#if defined(PLATFORM_ARM64)
+#if defined(PLATFORM_ARM64) || defined(__wasi__)
 #if defined( OSX )
     __sincosf(x, s, c);
 #elif defined( POSIX )
@@ -607,7 +613,7 @@ void _SSE_SinCos(float x, float* s, float* c)
 
 float _SSE_cos( float x )
 {
-#if defined(PLATFORM_ARM64)
+#if defined(PLATFORM_ARM64) || defined(__wasi__)
 	return cos(x);
 #elif _WIN32
 	float temp;

@@ -5,6 +5,10 @@
 //===========================================================================//
 
 #include "audio_pch.h"
+#ifdef __wasi__
+#include <atomic>
+#include <bms_host.h>
+#endif
 #ifdef BMS_WIN32
 #include "snd_dsp_ids.h"
 #endif
@@ -6663,7 +6667,9 @@ void S_Update_Guts( float mixAheadTime )
 	DEBUG_StopSoundMeasure( 4, samples );
 }
 
-#if !defined( _X360 )
+#ifdef __wasi__
+#define THREADED_MIX_TIME 10
+#elif !defined( _X360 )
 #define THREADED_MIX_TIME 33
 #else
 #define THREADED_MIX_TIME XMA_POLL_RATE
@@ -6671,7 +6677,11 @@ void S_Update_Guts( float mixAheadTime )
 
 ConVar snd_ShowThreadFrameTime( "snd_ShowThreadFrameTime", "0" );
 
+#ifdef __wasi__
+std::atomic_bool g_bMixThreadExit = {};
+#else
 bool g_bMixThreadExit;
+#endif
 ThreadHandle_t g_hMixThread;
 void S_Update_Thread()
 {
@@ -6685,6 +6695,10 @@ void S_Update_Thread()
 		// the 360 decoder has finite latency and cannot fulfill spike requests
 		float t0 = Plat_FloatTime();
 		S_Update_Guts( frameTime + snd_mixahead.GetFloat() );
+#ifdef __wasi__
+        // the SDL adapter consumes the completed buffer on this same thread.
+        bms_host_event(BMS_AUDIO, 0);
+#endif
 		int updateTime = ( Plat_FloatTime() - t0 ) * 1000.0f;
 
 		// try to maintain a steadier rate by compensating for fluctuating mix times
@@ -6719,6 +6733,16 @@ void S_ShutdownMixThread()
 
 void S_Update_( float mixAheadTime )
 {
+#ifdef __wasi__
+    if(!g_hMixThread) {
+        g_bMixThreadExit = false;
+        g_hMixThread = ThreadExecuteSolo("SndMix", S_Update_Thread);
+        if(!g_hMixThread) {
+            S_Update_Guts(mixAheadTime);
+            bms_host_event(BMS_AUDIO, 0);
+        }
+    }
+#else
 	if ( !IsConsole() || !snd_mix_async.GetBool() )
 	{
 		S_ShutdownMixThread();
@@ -6736,6 +6760,7 @@ void S_Update_( float mixAheadTime )
 			}
 		}
 	}
+#endif
 }
 
 //-----------------------------------------------------------------------------

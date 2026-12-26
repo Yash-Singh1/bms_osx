@@ -5,11 +5,12 @@
 // $NoKeywords: $
 //===========================================================================//
 
-#ifndef BASEFILESYSTEM_H
+#ifndef BMS_OSX_FILESYSTEM_BASEFILESYSTEM_H
+#define BMS_OSX_FILESYSTEM_BASEFILESYSTEM_H
 #define BASEFILESYSTEM_H
 
-#ifdef _WIN32
-#pragma once
+#ifdef __wasi__
+#include <memory>
 #endif
 
 #if defined( _WIN32 )
@@ -590,7 +591,11 @@ public:
 			{
 				// Copy paths to minimize mutex lock time
 				pFileSystem->m_SearchPathsMutex.Lock();
+#ifdef __wasi__
+				CopySearchPaths( pFileSystem );
+#else
 				CopySearchPaths( pFileSystem->m_SearchPaths );
+#endif
 				pFileSystem->m_SearchPathsMutex.Unlock();
 
 				pFileSystem->FixUpPath ( *ppszFilename, m_Filename, sizeof( m_Filename ) );
@@ -621,7 +626,11 @@ public:
 			}
 			// Copy paths to minimize mutex lock time
 			pFileSystem->m_SearchPathsMutex.Lock();
+#ifdef __wasi__
+			CopySearchPaths( pFileSystem );
+#else
 			CopySearchPaths( pFileSystem->m_SearchPaths );
+#endif
 			pFileSystem->m_SearchPathsMutex.Unlock();
 			m_Filename[0] = '\0';
 		}
@@ -632,11 +641,19 @@ public:
 	private:
 		CSearchPathsIterator( const  CSearchPathsIterator & );
 		void operator=(const CSearchPathsIterator &);
+#ifdef __wasi__
+		void CopySearchPaths( CBaseFileSystem *pFileSystem );
+#else
 		void CopySearchPaths( const CUtlVector<CSearchPath>	&searchPaths );
+#endif
 
 		int							m_iCurrent;
 		CUtlSymbol					m_pathID;
+#ifdef __wasi__
+        std::shared_ptr<CUtlVector<CSearchPath>> m_snapshot = {};
+#else
 		CUtlVector<CSearchPath> 	m_SearchPaths;
+#endif
 		CSearchPathsVisits			m_visits;
 		CSearchPath					m_EmptySearchPath;
 		CPathIDInfo					m_EmptyPathIDInfo;
@@ -673,6 +690,9 @@ public:
 
 	CThreadMutex m_SearchPathsMutex;
 	CUtlVector< CSearchPath > m_SearchPaths;
+#ifdef __wasi__
+    std::shared_ptr<CUtlVector<CSearchPath>> m_wasiPaths = {};
+#endif
 	CUtlVector<CPathIDInfo*> m_PathIDInfos;
 	CUtlLinkedList<FindData_t> m_FindData;
 
@@ -1006,4 +1026,4 @@ CBaseFileSystem *BaseFileSystem();
 
 #include "tier0/memdbgoff.h"
 
-#endif // BASEFILESYSTEM_H
+#endif // BMS_OSX_FILESYSTEM_BASEFILESYSTEM_H

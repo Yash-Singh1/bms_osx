@@ -43,7 +43,7 @@
 	extern ILauncherMgr *g_pLauncherMgr;
 #endif
 
-#ifdef LINUX
+#if defined(LINUX) && !defined(__wasi__)
 #include "SDL_syswm.h"
 #endif
 
@@ -477,7 +477,7 @@ HRESULT IDirect3DDevice9::CreateTexture(UINT Width,UINT Height,UINT Levels,DWORD
 	dxtex->m_surfZero->m_mip	=	0;
 
 	memset( &dxtex->m_tex->m_sharedHandle, 0, sizeof( dxtex->m_tex->m_sharedHandle ) );
-#ifdef LINUX
+#if defined(LINUX) && !defined(__wasi__)
 	if ( pSharedHandle )
 	{
 		SDL_SysWMinfo info;

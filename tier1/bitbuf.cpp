@@ -750,7 +750,11 @@ void bf_write::WriteLongLong(int64 val)
 
 	// Insert the two DWORDS according to network endian
 	const short endianIndex = 0x0100;
+#ifdef __wasi__
+	unsigned char *idx = (unsigned char*)&endianIndex;
+#else
 	byte *idx = (byte*)&endianIndex;
+#endif
 	WriteUBitLong(pLongs[*idx++], sizeof(BitBufWord_t) << 3);
 	WriteUBitLong(pLongs[*idx], sizeof(BitBufWord_t) << 3);
 }
@@ -1351,7 +1355,11 @@ int64 bf_read::ReadLongLong()
 
 	// Read the two DWORDs according to network endian
 	const short endianIndex = 0x0100;
+#ifdef __wasi__
+	unsigned char *idx = (unsigned char*)&endianIndex;
+#else
 	byte *idx = (byte*)&endianIndex;
+#endif
 	pLongs[*idx++] = ReadUBitLong(sizeof(BitBufWord_t) << 3);
 	pLongs[*idx] = ReadUBitLong(sizeof(BitBufWord_t) << 3);
 

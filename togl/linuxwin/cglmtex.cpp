@@ -1719,6 +1719,7 @@ void CGLMTex::Unlock( GLMTexLockParams *params )
 				
 				WriteTexels( desc, fullyDirty  );
 
+#ifndef __wasi__
 				// logical place to trigger preloading
 				// only do it for an RT tex, if it is not yet attached to any FBO.
 				// also, only do it if the slice number is the last slice in the tex.
@@ -1730,6 +1731,7 @@ void CGLMTex::Unlock( GLMTexLockParams *params )
 						// printf("( slice %d of %d )", desc->m_sliceIndex, m_layout->m_sliceCount );
 					}
 				}
+#endif // the WASI backend uploads on first use
 
 				m_ctx->m_texLocks.FastRemove( j );	// remove from the pile, don't advance index
 			}

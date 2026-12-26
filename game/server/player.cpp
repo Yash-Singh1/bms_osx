@@ -9219,7 +9219,15 @@ bool CBasePlayer::ShouldThrottleUserMessage( const char *pszMessage )
 	return g_ThrottleMgr.ShouldThrottle( this, pszMessage );
 }
 
-#if !defined(NO_STEAM)
+#if defined(__wasi__) && defined(NO_STEAM)
+bool   CBasePlayer::GetSteamID(CSteamID*) {
+    return false;
+}
+
+uint64 CBasePlayer::GetSteamIDAsUInt64()  {
+    return 0;
+}
+#elif !defined(NO_STEAM)
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------

@@ -17,6 +17,9 @@
 #include "tier1/utldict.h"
 #include "tier2/fileutils.h"
 #include "tier1/utlbuffer.h"
+#ifdef __wasi__
+#include <bms_host.h>
+#endif
 
 #ifdef VPK_ENABLE_SIGNING
 	#include "crypto.h"
@@ -100,6 +103,9 @@ class CFileDirectoryData
 public:
 	CFileDirectoryData *m_pNext;
 	char const *m_Name;
+#ifdef __wasi__
+    CUtlVector<const char*> names;
+#endif
 
 };
 
@@ -188,6 +194,29 @@ CFileHeaderFixedData *CPackedStore::FindFileEntry( char const *pDirname, char co
 		{
 			if ( pExtBaseOut )
 				*pExtBaseOut = (uint8 *) pDir;
+#ifdef __wasi__
+            if(pDir->names.Count()) {
+                int begin = 0;
+                int end   = pDir->names.Count();
+                while(begin < end) {
+                    const int   mid  = (begin + end) / 2;
+                    const char* text = pDir->names[mid];
+                    const int   diff = V_strcmp(text, pBaseName);
+                    if(!diff) {
+                        if(pNameBaseOut) {
+                            *pNameBaseOut = (uint8*)text;
+                        }
+                        return (CFileHeaderFixedData*)(text + V_strlen(text) + 1);
+                    }
+                    if(diff < 0) {
+                        begin = mid + 1;
+                    } else {
+                        end = mid;
+                    }
+                }
+                return nullptr;
+            }
+#endif
 			// we found the right directory. now, sequential search. data is heavily packed, so
 			// this is a little awkward. See fileformat.txt
 			char const *pData = pDir->m_Name;
@@ -250,6 +279,11 @@ void CPackedStore::BuildHashTables( void )
 		m_pExtensionData[i].Purge();
 	}
 	char const *pData = reinterpret_cast< char const *>( DirectoryData() );
+#ifdef __wasi__
+    unsigned        left  = {};
+    const unsigned* index = bms_layout(pData, m_nDirectoryDataSize, false, &left);
+    CUtlVector<const char*> names;
+#endif
 	while( *pData )
 	{
 		// for each extension
@@ -266,6 +300,36 @@ void CPackedStore::BuildHashTables( void )
 			pNewDir->m_Name = pData;
 			pNewExt->m_pDirectoryHashTable[nDirHash].AddToHead( pNewDir );
 			int nDirChunk = SkipAllFilesInDir( pData );
+#ifdef __wasi__
+            if(left) {
+                const unsigned count = *index++;
+                --left;
+                if(count >= 8) {
+                    if(count > left) {
+                        left = 0;
+                    } else {
+                        // only accept a permutation of the names discovered in the real directory.
+                        names.RemoveAll();
+                        const char* cursor = pNewDir->m_Name + V_strlen(pNewDir->m_Name) + 1;
+                        while(cursor < pData && *cursor) {
+                            names.AddToTail(cursor);
+                            SkipFile(cursor);
+                        }
+                        if(unsigned(names.Count()) == count) {
+                            for(unsigned i = 0; i < count; ++i) {
+                                if(index[i] >= count || (i && V_strcmp(pNewDir->names[i - 1], names[index[i]]) >= 0)) {
+                                    pNewDir->names.Purge();
+                                    break;
+                                }
+                                pNewDir->names.AddToTail(names[index[i]]);
+                            }
+                        }
+                        index += count;
+                        left  -= count;
+                    }
+                }
+            }
+#endif
 			m_nHighestChunkFileIndex = MAX( m_nHighestChunkFileIndex, nDirChunk );
 		}
 		// step past \0

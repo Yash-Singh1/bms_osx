@@ -165,7 +165,7 @@ EOSType GetOSType()
 //-----------------------------------------------------------------------------
 const char *GetOSDetailString( char *pchOutBuf, int cchOutBuf )
 {
-#if defined WIN32 
+#if defined(WIN32) || defined(__wasi__)
 	(void)( pchOutBuf );
 	(void)( cchOutBuf );
 	// no interesting details

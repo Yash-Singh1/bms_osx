@@ -386,7 +386,7 @@ DBG_INTERFACE bool ShouldUseNewAssertDialog()
 #endif // DBGFLAG_ASSERTDLG
 }
 
-#if defined( POSIX )
+#if defined(POSIX) && !defined(__wasi__)
 
 #include <execinfo.h>
 
@@ -430,7 +430,7 @@ DBG_INTERFACE bool DoNewAssertDialog( const tchar *pFilename, int line, const tc
 		return false;
 
 	// Assert not suppressed. Spew it, and optionally a backtrace.
-#if defined( POSIX )
+#if defined(POSIX) && !defined(__wasi__)
 	if( isatty( STDERR_FILENO ) )
 	{
 		#define COLOR_YELLOW 	"\033[1;33m"
@@ -534,7 +534,7 @@ DBG_INTERFACE bool DoNewAssertDialog( const tchar *pFilename, int line, const tc
 		DialogBox( g_hTier0Instance, MAKEINTRESOURCE( IDD_ASSERT_DIALOG ), hParentWindow, AssertDialogProc );
 	}
 
-#elif defined( POSIX )
+#elif defined(POSIX) && !defined(__wasi__)
 	static FUNC_SDL_ShowMessageBox *pfnSDLShowMessageBox = NULL;
 	if( !pfnSDLShowMessageBox )
 	{

@@ -22,6 +22,9 @@
 
 #include "server.h"
 #include "host_jmp.h"
+#ifdef __wasi__
+#include <bms_host.h>
+#endif
 #include "screen.h"
 #include "keys.h"
 #include "cdll_int.h"
@@ -520,7 +523,12 @@ enum HostThreadMode
 	HTM_FORCED,
 };
 
+#ifdef __wasi__
+// let the engine overlap the listen server with rendering when workers are available.
+ConVar host_thread_mode( "host_thread_mode", "1", 0, "Run the host in threaded mode, (0 == off, 1 == if multicore, 2 == force)" );
+#else
 ConVar host_thread_mode( "host_thread_mode", ( IsX360() ) ? "1" : "0", 0, "Run the host in threaded mode, (0 == off, 1 == if multicore, 2 == force)" );
+#endif
 extern ConVar threadpool_affinity;
 void OnChangeThreadAffinity( IConVar *var, const char *pOldValue, float flOldValue )
 {
@@ -1711,6 +1719,12 @@ void Host_ReadConfiguration()
 		}
 		g_pFileSystem->RemoveFile( "//mod/cfg/autoconfig_intermediate.cfg" );
 	}
+#ifdef __wasi__
+    if(const char* config = bms_video_config()) {
+        Cbuf_AddText(config);
+        Cbuf_Execute();
+    }
+#endif
 #line 1638
 
 	if ( pRemoteStorage )
@@ -2915,6 +2929,9 @@ void CheckSpecialCheatVars()
 #endif
 void _Host_RunFrame_Render()
 {
+#ifdef __wasi__
+    bms_host_event(BMS_RENDER, 0);
+#endif
 #ifndef SWDS
 	VPROF( "_Host_RunFrame_Render" );
 	tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "_Host_RunFrame_Render" );
@@ -3756,6 +3773,9 @@ Host_Frame
 */
 void Host_RunFrame( float time )
 {
+#ifdef __wasi__
+    bms_host_event(BMS_FRAME, !scr_drawloading && cl.IsActive());
+#endif
 	static  double	timetotal = 0;
 	static  int		timecount = 0;
 	static	double  timestart = 0;

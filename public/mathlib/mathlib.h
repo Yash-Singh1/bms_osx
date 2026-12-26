@@ -4,7 +4,8 @@
 //
 //===========================================================================//
 
-#ifndef MATH_LIB_H
+#ifndef BMS_OSX_PUBLIC_MATHLIB_MATHLIB_H
+#define BMS_OSX_PUBLIC_MATHLIB_MATHLIB_H
 #define MATH_LIB_H
 
 #include <math.h>
@@ -462,7 +463,7 @@ void inline SinCos( float radians, float *sine, float *cosine )
 #elif defined( PLATFORM_WINDOWS_PC64 )
 	*sine = sin( radians );
 	*cosine = cos( radians );
-#elif defined(PLATFORM_ARM64)
+#elif defined(PLATFORM_ARM64) || defined(__wasi__)
 	*sine = sinf( radians );
 	*cosine = cosf( radians );
 #elif defined( POSIX )
@@ -1223,7 +1224,7 @@ inline float SimpleSplineRemapValClamped( float val, float A, float B, float C, 
 
 FORCEINLINE int RoundFloatToInt(float f)
 {
-#if defined(__i386__) || defined(_M_IX86) || defined( PLATFORM_WINDOWS_PC64 ) || defined(__x86_64__) || defined(PLATFORM_ARM64)
+#if defined(__i386__) || defined(_M_IX86) || defined( PLATFORM_WINDOWS_PC64 ) || defined(__x86_64__) || defined(PLATFORM_ARM64) || defined(__wasi__)
 	return _mm_cvtss_si32(_mm_load_ss(&f));
 #elif defined( _X360 )
 #ifdef Assert
@@ -1267,7 +1268,7 @@ FORCEINLINE unsigned long RoundFloatToUnsignedLong(float f)
 	return pResult[1];
 #else  // !X360
 	
-#if defined(OSX)
+#if defined(OSX) || defined(__wasi__)
 	return (uint32)llrintf( f );
 #elif defined( PLATFORM_WINDOWS_PC64 )
 	uint nRet = ( uint ) f;
@@ -2204,5 +2205,5 @@ inline bool AlmostEqual( const Vector &a, const Vector &b, int maxUlps = 10)
 }
 
 
-#endif	// MATH_BASE_H
+#endif // BMS_OSX_PUBLIC_MATHLIB_MATHLIB_H
 

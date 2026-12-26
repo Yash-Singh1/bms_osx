@@ -131,6 +131,22 @@ void CDmxElement::LockForChanges( bool bLock )
 //-----------------------------------------------------------------------------
 CDmxAttribute *CDmxElement::AddAttribute( const char *pAttributeName )
 {
+#ifdef __wasi__
+    // inside an existing modification scope defer sorting until its end.
+    if(m_nLockCount) {
+        CDmxAttribute key(pAttributeName);
+        const auto    symbol = key.GetNameSymbol();
+        for(int i = 0; i < m_Attributes.Count(); ++i) {
+            if(m_Attributes[i]->GetNameSymbol() == symbol) {
+                return m_Attributes[i];
+            }
+        }
+        auto* attribute = new CDmxAttribute(symbol);
+        m_Attributes.InsertNoSort(attribute);
+        m_bResortNeeded = true;
+        return attribute;
+    }
+#endif
 	int nIndex = FindAttribute( pAttributeName );
 	if ( nIndex >= 0 )
 		return m_Attributes[nIndex];

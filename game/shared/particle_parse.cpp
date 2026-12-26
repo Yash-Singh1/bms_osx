@@ -9,6 +9,13 @@
 #include <KeyValues.h>
 #include "particle_parse.h"
 #include "particles/particles.h"
+#ifdef __wasi__
+#include <bms_host.h>
+#include "materialsystem/imaterialsystemhardwareconfig.h"
+#include "tier1/utlbuffer.h"
+#include "tier2/tier2.h"
+#include "vstdlib/jobthread.h"
+#endif
 
 #ifdef GAME_DLL
 #include "te_effect_dispatch.h"
@@ -71,8 +78,49 @@ void ParseParticleEffects( bool bLoadSheets, bool bPrecache )
 	GetParticleManifest( files );
 
 	int nCount = files.Count();
+#ifdef __wasi__
+    // a DMX context and the particle dictionary belong to one module. Only
+    // fetch independent inputs in parallel, then register in manifest order.
+    if(g_pThreadPool && g_pThreadPool->NumThreads() > 1 && g_pMaterialSystemHardwareConfig && g_pMaterialSystemHardwareConfig->GetDXSupportLevel() >= 90 && !g_pMaterialSystemHardwareConfig->PreferReducedFillrate()) {
+        struct ParticleInput {
+            const char* name  = {};
+            CUtlBuffer  data;
+            bool        ready = {};
+        };
+        auto read = +[](ParticleInput& file) {
+            file.ready = g_pFullFileSystem->ReadFile(file.name, "GAME", file.data);
+            if(file.ready) {
+                unsigned words = {};
+                bms_layout(file.data.Base(), file.data.TellPut(), true, &words);
+            }
+        };
+        for(int start = 0; start < nCount; start += 16) {
+            ParticleInput batch[16];
+            const int     count = MIN(16, nCount - start);
+            for(int j = 0; j < count; ++j) {
+                const char* name = files[start + j].Get();
+                batch[j].name = name + (*name == '!');
+            }
+            ParallelProcess("Read particles", batch, unsigned(count), read);
+            for(int j = 0; j < count; ++j) {
+                auto& input = batch[j];
+                bms_host_event(bLoadSheets ? BMS_PARTICLES_CLIENT : BMS_PARTICLES_SERVER, unsigned((start + j) * 100 / nCount));
+                if(input.ready) {
+                    g_pParticleSystemMgr->ReadParticleConfigFile(input.data, bPrecache || files[start + j].Get()[0] == '!', false, input.name);
+                } else {
+                    g_pParticleSystemMgr->ReadParticleConfigFile(files[start + j], bPrecache, false);
+                }
+            }
+        }
+        g_pParticleSystemMgr->DecommitTempMemory();
+        return;
+    }
+#endif
 	for ( int i = 0; i < nCount; ++i )
 	{
+#ifdef __wasi__
+        bms_host_event(bLoadSheets ? BMS_PARTICLES_CLIENT : BMS_PARTICLES_SERVER, unsigned(i * 100 / nCount));
+#endif
 		g_pParticleSystemMgr->ReadParticleConfigFile( files[i], bPrecache, false );
 	}
 

@@ -4,11 +4,9 @@
 //
 //=============================================================================
 
-#ifndef DMATTRIBUTEVAR_H
+#ifndef BMS_OSX_PUBLIC_DATAMODEL_DMATTRIBUTEVAR_H
+#define BMS_OSX_PUBLIC_DATAMODEL_DMATTRIBUTEVAR_H
 #define DMATTRIBUTEVAR_H
-#ifdef _WIN32
-#pragma once
-#endif
 
 #include "tier1/utlvector.h"
 #include "Color.h"
@@ -1149,7 +1147,7 @@ inline void CDmaElement<T>::Init( CDmElement *pOwner, const char *pAttributeName
 	}
 }
 
-#ifndef OSX
+#if !defined(OSX) && !defined(__wasi__)
 template <class T>
 inline UtlSymId_t CDmaElement<T>::GetElementType() const
 {
@@ -1480,4 +1478,4 @@ inline const CDmAttribute *CDmrGenericArray::GetAttribute() const
 }
 
 
-#endif // DMATTRIBUTEVAR_H
+#endif // BMS_OSX_PUBLIC_DATAMODEL_DMATTRIBUTEVAR_H

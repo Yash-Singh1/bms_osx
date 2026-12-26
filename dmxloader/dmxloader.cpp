@@ -12,6 +12,9 @@
 #include "datamodel/idatamodel.h"	// for the file format #defines
 #include "dmxserializationdictionary.h"
 #include "tier1/memstack.h"
+#ifdef __wasi__
+#include <bms_host.h>
+#endif
 
 
 //-----------------------------------------------------------------------------
@@ -421,6 +424,10 @@ bool CDmxSerializer::Unserialize( CUtlBuffer &buf, int nEncodingVersion, CDmxEle
 		return false;
 
 	bool bReadStringTable = nEncodingVersion >= 2;
+#ifdef __wasi__
+    unsigned        words  = {};
+    const unsigned* layout = bReadStringTable && buf.TellPut() > 0 && buf.TellPut() <= buf.Size() ? bms_layout(buf.Base(), buf.TellPut(), true, &words) : nullptr;
+#endif
 
 	// Keep reading until we read a NULL terminator
 	while( buf.GetChar() != 0 )
@@ -441,7 +448,30 @@ bool CDmxSerializer::Unserialize( CUtlBuffer &buf, int nEncodingVersion, CDmxEle
 			offsetTable = ( int* )stackalloc( nStrings * sizeof( int ) );
 
 			// this causes entire string table to be mapped in memory at once
+#ifdef __wasi__
+            int nStringMemoryUsage = 0;
+            if(layout && words >= 3u + nStrings && layout[0] == unsigned(nStrings) && layout[1] <= unsigned(buf.GetBytesRemaining()) && layout[2] == words - 3 - nStrings) {
+                const auto* names = static_cast<const char*>(buf.PeekGet(layout[1], 0));
+                unsigned    start = {};
+                for(int i = 0; names && i < nStrings && start < layout[1]; ++i) {
+                    const unsigned end = i + 1 == nStrings ? layout[1] : layout[4 + i];
+                    if(layout[3 + i] != start || end <= start || end > layout[1] || names[end - 1] || memchr(names + start, 0, end - start - 1)) {
+                        break;
+                    }
+                    offsetTable[i] = start;
+                    start          = end;
+                    if(i + 1 == nStrings) {
+                        nStringMemoryUsage = end;
+                    }
+                }
+            }
+            if(!nStringMemoryUsage) {
+                layout = nullptr;
+                nStringMemoryUsage = GetStringOffsetTable(buf, offsetTable, nStrings);
+            }
+#else
 			int nStringMemoryUsage = GetStringOffsetTable( buf, offsetTable, nStrings );
+#endif
 			stringTable = ( char* )stackalloc( nStringMemoryUsage * sizeof( char ) );
 			buf.Get( stringTable, nStringMemoryUsage );
 		}
@@ -482,7 +512,22 @@ bool CDmxSerializer::Unserialize( CUtlBuffer &buf, int nEncodingVersion, CDmxEle
 			buf.GetString( pTypeBuf );
 			pType = pTypeBuf;
 		}
+#ifdef __wasi__
+        if(layout && nStrings > 0 && layout[2] == unsigned(nElementCount)) {
+            const unsigned length = layout[3 + nStrings + i];
+            const auto*    name   = length && length <= sizeof(pName) ? static_cast<const char*>(buf.PeekGet(length, 0)) : nullptr;
+            if(name && !name[length - 1] && !memchr(name, 0, length - 1)) {
+                buf.Get(pName, length);
+            } else {
+                layout = nullptr;
+                buf.GetString(pName);
+            }
+        } else {
+            buf.GetString(pName);
+        }
+#else
 		buf.GetString( pName );
+#endif
 		buf.Get( &id, sizeof(DmObjectId_t) );
 
 		CDmxElement *pElement = new CDmxElement( pType );

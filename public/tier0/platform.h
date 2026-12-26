@@ -6,7 +6,8 @@
 //
 //===========================================================================//
 
-#ifndef PLATFORM_H
+#ifndef BMS_OSX_PUBLIC_TIER0_PLATFORM_H
+#define BMS_OSX_PUBLIC_TIER0_PLATFORM_H
 #define PLATFORM_H
 
 #if defined(OSX) && defined(__aarch64__)
@@ -57,10 +58,6 @@
 #if !defined( PLAT_COMPILE_TIME_ASSERT )
 #define PLAT_COMPILE_TIME_ASSERT( pred )
 #endif
-#endif
-
-#ifdef _WIN32
-#pragma once
 #endif
 
 // feature enables
@@ -269,7 +266,6 @@ typedef double				float64;
 typedef unsigned int		uint;
 
 #ifdef _MSC_VER
-#pragma once
 // Ensure that everybody has the right compiler version installed. The version
 // number can be obtained by looking at the compiler output when you type 'cl'
 // and removing the last two digits and the periods: 16.00.40219.01 becomes 160040219
@@ -847,7 +843,7 @@ static FORCEINLINE double fsel(double fComparand, double fValGE, double fLT)
 
 	inline void SetupFPUControlWord()
 	{
-#ifndef PLATFORM_ARM64
+#if !defined(PLATFORM_ARM64) && !defined(__wasi__)
 		__volatile unsigned short int __cw;
 		__asm __volatile ("fnstcw %0" : "=m" (__cw));
 		__cw = __cw & 0x0FCC0;	// keep infinity control, keep rounding mode
@@ -1191,7 +1187,11 @@ PLATFORM_INTERFACE struct tm *		Plat_localtime( const time_t *timep, struct tm *
 
 inline uint64 Plat_Rdtsc()
 {
-#if defined(OSX)
+#if defined(__wasi__)
+    timespec stamp = {};
+    clock_gettime(CLOCK_MONOTONIC, &stamp);
+    return uint64(stamp.tv_sec) * 1000000000u + stamp.tv_nsec;
+#elif defined(OSX)
 	// Keep this in nanoseconds to match the frequency in CClockSpeedInit.
 	return clock_gettime_nsec_np( CLOCK_UPTIME_RAW );
 #elif defined( _X360 )
@@ -1725,4 +1725,4 @@ extern "C" int V_tier0_stricmp(const char *s1, const char *s2 );
 #endif
 
 
-#endif /* PLATFORM_H */
+#endif // BMS_OSX_PUBLIC_TIER0_PLATFORM_H

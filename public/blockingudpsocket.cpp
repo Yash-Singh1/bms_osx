@@ -13,7 +13,11 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
+#ifdef __wasi__
+#define closesocket bms_socket_close
+#else
 #define closesocket close
+#endif
 #endif
 
 #include "blockingudpsocket.h"

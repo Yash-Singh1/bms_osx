@@ -10,7 +10,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#ifndef __wasi__
 #include <sys/mount.h>
+#endif
 #include <sys/stat.h>
 #include <sys/param.h>
 
@@ -30,7 +32,7 @@
 
 #ifdef OSX
 #include <Carbon/Carbon.h>
-#elif defined(LINUX)
+#elif defined(LINUX) && !defined(__wasi__)
 #include <sys/vfs.h>
 #endif
 
@@ -271,6 +273,7 @@ long CSystem::GetTimeMillis()
 //-----------------------------------------------------------------------------
 void CSystem::ShellExecute(const char *command, const char *file)
 {
+#ifndef __wasi__
 	if ( V_strcmp( command, "open" ) != 0 )
 	{
 		// Nope
@@ -310,6 +313,7 @@ void CSystem::ShellExecute(const char *command, const char *file)
 		execlp( szCommand, szCommand, file, (char *)0 );
 		Assert( !"execlp failed" );
 	}
+#endif
 }
 
 void CSystem::ShellExecuteEx( const char *command, const char *file, const char *pParams )
@@ -604,6 +608,9 @@ int CSystem::GetAvailableDrives(char *buf, int bufLen)
 //-----------------------------------------------------------------------------
 double CSystem::GetFreeDiskSpace(const char *path)
 {
+#ifdef __wasi__
+    return 0.0;
+#else
 #if defined( OSX )
 	struct statfs buf;
 	int ret = statfs( path, &buf );
@@ -614,6 +621,7 @@ double CSystem::GetFreeDiskSpace(const char *path)
 	if ( ret < 0 )
 		return 0.0;
 	return (double) ( buf.f_bsize * buf.f_bfree );
+#endif
 }
 
 //-----------------------------------------------------------------------------

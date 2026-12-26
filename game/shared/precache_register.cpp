@@ -7,7 +7,11 @@
 #include "cbase.h"
 #include "precache_register.h"
 #include "tier0/platform.h"
+#ifdef __wasi__
+#include "tier1/KeyValues.h"
+#else
 #include "tier1/keyvalues.h"
+#endif
 #include "tier2/tier2.h"
 #include "datacache/iresourceaccesscontrol.h"
 #include "filesystem.h"

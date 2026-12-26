@@ -1427,7 +1427,7 @@ int _V_UCS2ToUnicode( const ucs2 *pUCS2, wchar_t *pUnicode, int cubDestSizeInByt
 	size_t nMaxUTF8 = cubDestSizeInBytes;
 	char *pIn = (char *)pUCS2;
 	char *pOut = (char *)pUnicode;
-	#ifdef OSX
+	#if defined(OSX) || defined(__wasi__)
 	if ( conv_t != (iconv_t)-1 )
 #else
 	if ( conv_t > 0 )
@@ -1471,7 +1471,7 @@ int _V_UnicodeToUCS2( const wchar_t *pUnicode, int cubSrcInBytes, char *pUCS2, i
 	size_t nMaxUCS2 = cubDestSizeInBytes;
 	char *pIn = (char*)pUnicode;
 	char *pOut = pUCS2;
-	#ifdef OSX
+	#if defined(OSX) || defined(__wasi__)
 	if ( conv_t != (iconv_t)-1 )
 #else
 	if ( conv_t > 0 )
@@ -1523,7 +1523,7 @@ int _V_UCS2ToUTF8( const ucs2 *pUCS2, char *pUTF8, int cubDestSizeInBytes )
 	size_t nMaxUTF8 = cubDestSizeInBytes - 1;
 	char *pIn = (char *)pUCS2;
 	char *pOut = (char *)pUTF8;
-	#ifdef OSX
+	#if defined(OSX) || defined(__wasi__)
 	if ( conv_t != (iconv_t)-1 )
 #else
 	if ( conv_t > 0 )
@@ -1572,7 +1572,7 @@ int _V_UTF8ToUCS2( const char *pUTF8, int cubSrcInBytes, ucs2 *pUCS2, int cubDes
 	size_t nMaxUTF8 = cubDestSizeInBytes;
 	char *pIn = (char *)pUTF8;
 	char *pOut = (char *)pUCS2;
-	#ifdef OSX
+	#if defined(OSX) || defined(__wasi__)
 	if ( conv_t != (iconv_t)-1 )
 #else
 	if ( conv_t > 0 )

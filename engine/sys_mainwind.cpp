@@ -6,7 +6,9 @@
 #if defined( USE_SDL )
 #undef PROTECTED_THINGS_ENABLE
 #include "SDL.h"
+#ifndef __wasi__
 #include "SDL_syswm.h"
+#endif
 
 #if defined( OSX )
 #define DONT_DEFINE_BOOL
@@ -1644,7 +1646,9 @@ void *CGame::GetMainDeviceWindow( void )
 
 void *CGame::GetMainWindowPlatformSpecificHandle( void )
 {
-#ifdef WIN32
+#ifdef __wasi__
+    return nullptr;
+#elif defined(WIN32)
 	return (void*)m_hWindow;
 #else
 #if defined( LINUX )

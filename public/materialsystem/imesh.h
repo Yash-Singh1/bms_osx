@@ -4,12 +4,9 @@
 //
 //===========================================================================//
 
-#ifndef IMESH_H
+#ifndef BMS_OSX_PUBLIC_MATERIALSYSTEM_IMESH_H
+#define BMS_OSX_PUBLIC_MATERIALSYSTEM_IMESH_H
 #define IMESH_H
-
-#ifdef _WIN32
-#pragma once
-#endif
 
 #include "tier1/interface.h"
 #include "materialsystem/imaterial.h"
@@ -1187,7 +1184,7 @@ inline void CVertexBuilder::FastVertex( const ModelVertexDX7_t &vertex )
 
 			emms
 	}
-#elif defined(GNUC) && !defined(PLATFORM_ARM64)
+#elif defined(GNUC) && !defined(PLATFORM_ARM64) && !defined(__wasi__)
 	const void *pRead = &vertex;
 	void *pCurrPos = m_pCurrPosition;
 	__asm__ __volatile__ (
@@ -1356,7 +1353,7 @@ inline void CVertexBuilder::FastVertex( const ModelVertexDX8_t &vertex )
 
 			emms
 	}
-#elif defined(GNUC) && !defined(PLATFORM_ARM64)
+#elif defined(GNUC) && !defined(PLATFORM_ARM64) && !defined(__wasi__)
 	const void *pRead = &vertex;
 	void *pCurrPos = m_pCurrPosition;
 	__asm__ __volatile__ (
@@ -1414,7 +1411,7 @@ inline void CVertexBuilder::FastVertexSSE( const ModelVertexDX8_t &vertex )
 			movntps [edi + 32], xmm2
 			movntps [edi + 48], xmm3
 	}
-#elif defined(GNUC) && !defined(PLATFORM_ARM64)
+#elif defined(GNUC) && !defined(PLATFORM_ARM64) && !defined(__wasi__)
 	const void *pRead = &vertex;
 	void *pCurrPos = m_pCurrPosition;
 	__asm__ __volatile__ (
@@ -4063,4 +4060,4 @@ template <VertexCompressionType_t T> FORCEINLINE void CMeshBuilder::CompressedNo
 	m_VertexBuilder.CompressedNormal3fv<T>( n );
 }
 
-#endif // IMESH_H
+#endif // BMS_OSX_PUBLIC_MATERIALSYSTEM_IMESH_H
