@@ -11,7 +11,11 @@
 #include "screenspaceeffect_vs30.inc"
 #include "engine_post_ps20.inc"
 #include "engine_post_ps20b.inc"
+#ifdef __wasi__
+#include "Engine_Post_ps30.inc"
+#else
 #include "engine_post_ps30.inc"
+#endif
 
 #include "../materialsystem_global.h"
 

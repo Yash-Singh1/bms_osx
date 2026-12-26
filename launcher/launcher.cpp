@@ -264,6 +264,10 @@ char *GetBaseDirectory( void )
 //-----------------------------------------------------------------------------
 void UTIL_ComputeBaseDir()
 {
+#ifdef __wasi__
+    Q_strncpy(g_szBasedir, "/data", sizeof(g_szBasedir));
+    return;
+#endif
 	g_szBasedir[0] = 0;
 
 	if ( IsX360() )
@@ -1148,13 +1152,21 @@ int MessageBox( HWND hWnd, const char *message, const char *header, unsigned uTy
 //-----------------------------------------------------------------------------
 #ifdef WIN32
 HANDLE g_hMutex = NULL;
+#elif defined(__wasi__)
+// each WASI instance owns a single window and has no process-wide /tmp.
+static bool g_windowClaimed = false;
 #elif defined(POSIX)
 int g_lockfd = -1;
 char g_lockFilename[MAX_PATH];
 #endif
 bool GrabSourceMutex()
 {
-#ifdef WIN32
+#ifdef __wasi__
+    if(g_windowClaimed) {
+        return false;
+    }
+    g_windowClaimed = true;
+#elif defined(WIN32)
 	if ( IsPC() )
 	{
 		// don't allow more than one instance to run
@@ -1246,7 +1258,9 @@ bool GrabSourceMutex()
 
 void ReleaseSourceMutex()
 {
-#ifdef WIN32
+#ifdef __wasi__
+    g_windowClaimed = false;
+#elif defined(WIN32)
 	if ( IsPC() && g_hMutex )
 	{
 		::ReleaseMutex( g_hMutex );

@@ -10,6 +10,9 @@
 #include <ctype.h>
 #include "tier0/icommandline.h"
 #include "tier1/utlrbtree.h"
+#ifdef __wasi__
+#include "tier1/utldict.h"
+#endif
 #include "tier1/strtools.h"
 #include "tier1/KeyValues.h"
 #include "tier1/convar.h"
@@ -119,6 +122,9 @@ private:
 	CUtlVector< IConsoleDisplayFunc* >	m_DisplayFuncs;
 	int									m_nNextDLLIdentifier;
 	ConCommandBase						*m_pConCommandList;
+#ifdef __wasi__
+    CUtlDict<ConCommandBase*, int> m_commands;
+#endif
 
 	// temporary console area so we can store prints before console display funs are installed
 	mutable CUtlBuffer					m_TempConsoleBuffer;
@@ -406,6 +412,15 @@ void CCvar::RegisterConCommand( ConCommandBase *variable )
 	// link the variable in
 	variable->m_pNext = m_pConCommandList;
 	m_pConCommandList = variable;
+#ifdef __wasi__
+    // the most recently registered name is the first match in the linked list.
+    const int index = m_commands.Find(pName);
+    if(index == m_commands.InvalidIndex()) {
+        m_commands.Insert(pName, variable);
+    } else {
+        m_commands[index] = variable;
+    }
+#endif
 }
 
 void CCvar::UnregisterConCommand( ConCommandBase *pCommandToRemove )
@@ -434,6 +449,19 @@ void CCvar::UnregisterConCommand( ConCommandBase *pCommandToRemove )
 		{
 			pPrev->m_pNext = pCommand->m_pNext;
 		}
+#ifdef __wasi__
+        const char* name  = pCommand->GetName();
+        const int   index = m_commands.Find(name);
+        if(index != m_commands.InvalidIndex() && m_commands[index] == pCommand) {
+            m_commands.RemoveAt(index);
+            for(auto* next = pCommand->m_pNext; next; next = next->m_pNext) {
+                if(!Q_stricmp(name, next->GetName())) {
+                    m_commands.Insert(name, next);
+                    break;
+                }
+            }
+        }
+#endif
 		pCommand->m_pNext = NULL;
 		break;
 	}
@@ -472,6 +500,14 @@ void CCvar::UnregisterConCommands( CVarDLLIdentifier_t id )
 	}
 
 	m_pConCommandList = pNewList;
+#ifdef __wasi__
+    m_commands.RemoveAll();
+    for(auto* cmd = pNewList; cmd; cmd = cmd->m_pNext) {
+        if(m_commands.Find(cmd->GetName()) == m_commands.InvalidIndex()) {
+            m_commands.Insert(cmd->GetName(), cmd);
+        }
+    }
+#endif
 }
 #ifdef WIN32
 #pragma optimize( "", on )
@@ -483,6 +519,10 @@ void CCvar::UnregisterConCommands( CVarDLLIdentifier_t id )
 //-----------------------------------------------------------------------------
 const ConCommandBase *CCvar::FindCommandBase( const char *name ) const
 {
+#ifdef __wasi__
+    const int index = m_commands.Find(name);
+    return index == m_commands.InvalidIndex() ? nullptr : m_commands[index];
+#else
 	const ConCommandBase *cmd = GetCommands();
 	for ( ; cmd; cmd = cmd->GetNext() )
 	{
@@ -490,10 +530,14 @@ const ConCommandBase *CCvar::FindCommandBase( const char *name ) const
 			return cmd;
 	}
 	return NULL;
+#endif
 }
 
 ConCommandBase *CCvar::FindCommandBase( const char *name )
 {
+#ifdef __wasi__
+    return const_cast<ConCommandBase*>(static_cast<const CCvar*>(this)->FindCommandBase(name));
+#else
 	ConCommandBase *cmd = GetCommands();
 	for ( ; cmd; cmd = cmd->GetNext() )
 	{
@@ -501,6 +545,7 @@ ConCommandBase *CCvar::FindCommandBase( const char *name )
 			return cmd;
 	}
 	return NULL;
+#endif
 }
 
 

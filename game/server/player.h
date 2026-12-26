@@ -4,11 +4,9 @@
 //
 //===========================================================================//
 
-#ifndef PLAYER_H
+#ifndef BMS_OSX_GAME_SERVER_PLAYER_H
+#define BMS_OSX_GAME_SERVER_PLAYER_H
 #define PLAYER_H
-#ifdef _WIN32
-#pragma once
-#endif
 
 #include "basecombatcharacter.h"
 #include "usercmd.h"
@@ -785,7 +783,7 @@ public:
 	// Here so that derived classes can use the expresser
 	virtual CAI_Expresser *GetExpresser() { return NULL; };
 
-#if !defined(NO_STEAM)
+#if !defined(NO_STEAM) || defined(__wasi__)
 	//----------------------------
 	// Steam handling
 	bool		GetSteamID( CSteamID *pID );
@@ -1573,4 +1571,4 @@ enum
 	VEHICLE_ANALOG_BIAS_REVERSE,
 };
 
-#endif // PLAYER_H
+#endif // BMS_OSX_GAME_SERVER_PLAYER_H

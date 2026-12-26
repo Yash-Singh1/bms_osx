@@ -717,6 +717,21 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 
 	pMainFile->deleteThis();
 
+#if defined(__wasi__)
+    // keep the mounted VPK tree and the mod directory read-only. Source
+    // uses distinct search IDs for ordinary data, game saves and cfg files.
+    auto* files = initInfo.m_pFileSystem;
+    files->AddSearchPath("/saves", "DEFAULT_WRITE_PATH", PATH_ADD_TO_HEAD);
+    files->AddSearchPath("/saves", "GAME_WRITE",         PATH_ADD_TO_HEAD);
+    files->AddSearchPath("/saves", "MOD_WRITE",          PATH_ADD_TO_HEAD);
+    files->AddSearchPath("/saves", "GAME",               PATH_ADD_TO_HEAD);
+    // the load dialog and save/restore code read through MOD. Preserve
+    // the original game directory as its first entry.
+    files->AddSearchPath("/saves", "MOD", PATH_ADD_TO_TAIL);
+    files->CreateDirHierarchy("cfg",  "GAME_WRITE");
+    files->CreateDirHierarchy("save", "GAME_WRITE");
+#endif
+
 	// Also, mark specific path IDs as "by request only". That way, we won't waste time searching in them
 	// when people forget to specify a search path.
 	initInfo.m_pFileSystem->MarkPathIDByRequestOnly( "executable_path", true );

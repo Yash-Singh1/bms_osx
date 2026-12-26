@@ -17,6 +17,11 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+#ifdef __wasi__
+#undef closesocket
+#define closesocket bms_socket_close
+#endif
+
 #define NET_COMPRESSION_STACKBUF_SIZE 4096 
 
 static ConVar net_showudp_wire( "net_showudp_wire", "0", 0, "Show incoming packet information" );
@@ -500,6 +505,10 @@ int NET_OpenSocket ( const char *net_interface, int& port, int protocol )
 	}
 
 	
+#ifdef __wasi__
+    // the host already owns the non-blocking datagram socket and its queue.
+    int ret;
+#else
 	opt =  1; // make it non-blocking
 	int ret;
 	VCR_NONPLAYBACKFN( ioctlsocket (newsocket, FIONBIO, (unsigned long*)&opt), ret, "ioctlsocket" );
@@ -631,6 +640,7 @@ int NET_OpenSocket ( const char *net_interface, int& port, int protocol )
 		}
 	}
 
+#endif // __wasi__
 	if (!net_interface || !net_interface[0] || !Q_strcmp(net_interface, "localhost"))
 	{
 		address.sin_addr.s_addr = INADDR_ANY;
@@ -2661,6 +2671,12 @@ void NET_OpenSockets (void)
 	const int nProtocol = X360SecureNetwork() ? IPPROTO_VDP : IPPROTO_UDP;
 
 	OpenSocketInternal( NS_SERVER, hostport.GetInt(), PORT_SERVER, "server", nProtocol, false );
+#ifdef __wasi__
+    // the transport may have had to try the next free port.
+    if(net_sockets[NS_SERVER].nPort && net_sockets[NS_SERVER].nPort != hostport.GetInt()) {
+        hostport.SetValue(net_sockets[NS_SERVER].nPort);
+    }
+#endif
 	OpenSocketInternal( NS_CLIENT, clientport.GetInt(), PORT_SERVER, "client", nProtocol, true );
 
 	if ( !net_nohltv )

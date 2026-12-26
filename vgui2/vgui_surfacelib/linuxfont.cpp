@@ -24,7 +24,9 @@
 #include <tier0/dbg.h>
 #include <vgui/ISurface.h>
 #include <utlbuffer.h>
+#ifndef __wasi__
 #include <fontconfig/fontconfig.h>
+#endif
 #include <freetype/ftbitmap.h>
 #include "materialsystem/imaterialsystem.h"
 
@@ -133,6 +135,7 @@ void CLinuxFont::CreateFontList()
 	if ( m_FriendlyNameCache.Count() > 0 ) 
 		return;
 
+#ifndef __wasi__
 	if(!FcInit()) 
 		return;
     FcConfig *config;
@@ -201,8 +204,10 @@ void CLinuxFont::CreateFontList()
     FcFontSetDestroy(fontset);
     FcObjectSetDestroy(os);
     FcPatternDestroy(pat);
+#endif
 }
 
+#ifndef __wasi__
 static FcPattern* FontMatch(const char* type, FcType vtype, const void* value,
                             ...)
 {
@@ -249,6 +254,7 @@ static FcPattern* FontMatch(const char* type, FcType vtype, const void* value,
 
     return match;
 }
+#endif
 
 bool CLinuxFont::CreateFromMemory(const char *windowsFontName, void *data, int datasize, int tall, int weight, int blur, int scanlines, int flags)
 {
@@ -457,6 +463,12 @@ bool CLinuxFont::CreateFromMemory(const char *windowsFontName, void *data, int d
 //-----------------------------------------------------------------------------
 char *CLinuxFont::GetFontFileName( const char *windowsFontName, int flags )
 {
+#ifdef __wasi__
+    const char* file = Q_stristr(windowsFontName, "Courier") || Q_stristr(windowsFontName, "Console") ? "cour" : Q_stristr(windowsFontName, "Verdana") ? "verdana" : Q_stristr(windowsFontName, "Trebuchet") ? "trebuc" : Q_stristr(windowsFontName, "Times") ? "times" : "tahoma";
+    char        path[128] = {};
+    Q_snprintf(path, sizeof(path), "/data/platform/vgui/fonts/%s.ttf", file);
+    return strdup(path);
+#else
 	bool bBold = false;
 	const char *pchFontName = windowsFontName;
 
@@ -525,6 +537,7 @@ char *CLinuxFont::GetFontFileName( const char *windowsFontName, int flags )
 		FcPatternDestroy( match );
 		return filenameret;
 	}
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -618,7 +631,7 @@ void CLinuxFont::GetCharRGBA( wchar_t ch, int rgbaWide, int rgbaTall, unsigned c
 		}
 		int Width = MIN( MAX( 0, rgbaWide - nHorizPad ), (int)bitmap.width );
 #else
-		int Width = min( rgbaWide, bitmap.width );
+		int Width = min( rgbaWide, int(bitmap.width) );
 #endif
 		unsigned char *rgba = prgba + ( nSkipRows * rgbaWide * 4 );
 

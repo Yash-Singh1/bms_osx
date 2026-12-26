@@ -144,7 +144,11 @@ extern IParticleSystemQuery *g_pParticleSystemQuery;
 
 extern ConVar commentary;
 
-#ifndef NO_STEAM
+#if defined(__wasi__) && defined(NO_STEAM)
+// the scoreboard asks the context for an optional friends interface.
+static CSteamAPIContext s_OfflineContext;
+CSteamAPIContext*       steamapicontext = &s_OfflineContext;
+#elif !defined(NO_STEAM)
 // this context is not available on dedicated servers
 // WARNING! always check if interfaces are available before using
 static CSteamAPIContext s_SteamAPIContext;	
@@ -757,7 +761,7 @@ bool CServerGameDLL::DLLInit( CreateInterfaceFn appSystemFactory,
 	if ( cvar == NULL )
 		return false;
 
-#ifndef _X360
+#if !defined(_X360) && !defined(__wasi__)
 #if !defined( OSX ) || !defined( DEDICATED )
 	// A Mac dedicated server has no local player. Opening a second client
 	// session for the server tool can block before the first map starts.
@@ -1021,7 +1025,7 @@ void CServerGameDLL::DLLShutdown( void )
 	gamestatsuploader->InitConnection();
 #endif
 
-#ifndef _X360
+#if !defined(_X360) && !defined(__wasi__)
 	s_SteamAPIContext.Clear(); // Steam API context shutdown
 	s_SteamGameServerAPIContext.Clear();
 #endif	

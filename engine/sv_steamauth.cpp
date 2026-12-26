@@ -269,7 +269,9 @@ void CSteam3Server::Activate( EServerType serverType )
 	// to report crashes under a different AppId. Reset it back to our crashing one now.
 	if ( sv.IsDedicated() )
 	{
+#ifndef __wasi__
 		SteamAPI_SetBreakpadAppID( GetSteamInfIDVersionInfo().ServerAppID );
+#endif
 	}
 
 	// Set some stuff that should NOT change while the server is
@@ -357,6 +359,7 @@ bool CSteam3Server::AddUGCToSearchPath( PublishedFileId_t nFileID )
 	return false;
 }
 
+#ifndef __wasi__
 void CSteam3Server::OnWorkshopItemDownloaded( DownloadItemResult_t *pResult )
 {
 	if ( pResult->m_eResult == k_EResultOK )
@@ -369,6 +372,8 @@ void CSteam3Server::OnWorkshopItemDownloaded( DownloadItemResult_t *pResult )
 		WarningAndLog( "Workshop item %llu failed to download: (steam error code = %d)\n", pResult->m_nPublishedFileId, pResult->m_eResult );
 	}
 }
+
+#endif // __wasi__
 
 #ifdef BMS_WIN32
 #include "sv_steam_workshop.inl"

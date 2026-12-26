@@ -4,6 +4,10 @@
 //
 //=============================================================================
 
+#ifdef __wasi__
+#include <string>
+#include <unordered_map>
+#endif
 #include "dmxloader/dmxattribute.h"
 #include "tier1/utlbufferutil.h"
 #include "tier1/uniqueid.h"
@@ -125,7 +129,26 @@ const char *g_pAttributeTypeName[AT_TYPE_COUNT] =
 //-----------------------------------------------------------------------------
 CDmxAttribute::CDmxAttribute( const char *pAttributeName )
 {
+#ifdef __wasi__
+    // a particle file reuses a small dictionary across thousands of attributes.
+    // keep the original symbol table authoritative and its case rules unchanged.
+    static thread_local std::unordered_map<std::string, CUtlSymbol> names;
+    if(pAttributeName && *pAttributeName && V_strlen(pAttributeName) < 128) {
+        const auto it = names.find(pAttributeName);
+        if(it != names.end()) {
+            m_Name = it->second;
+        } else {
+            m_Name = s_AttributeNameSymbols.AddString(pAttributeName);
+            if(names.size() < 4096) {
+                names.emplace(pAttributeName, m_Name);
+            }
+        }
+    } else {
+        m_Name = s_AttributeNameSymbols.AddString(pAttributeName);
+    }
+#else
 	m_Name = s_AttributeNameSymbols.AddString( pAttributeName );
+#endif
 	m_Type = AT_UNKNOWN;
 	m_pData = NULL;
 }

@@ -1495,6 +1495,11 @@ CGameMenu *CBasePanel::RecursiveLoadGameMenu(KeyValues *datafile)
 		const char *cmd = dat->GetString("command", NULL);
 		const char *name = dat->GetString("name", label);
 
+#if defined(__wasi__) && defined(NO_STEAM)
+        if(cmd && (!Q_stricmp(cmd, "OpenWorkshopDialog") || !Q_stricmp(cmd, "OpenAddonDialog") || !Q_stricmp(cmd, "OpenFriendsDialog") || !Q_stricmp(cmd, "engine steam_input_show_bindings"))) {
+            continue;
+        }
+#endif
 		if ( cmd && !Q_stricmp( cmd, "OpenFriendsDialog" ) && bSteamCommunityFriendsVersion )
 			continue;
 
@@ -1509,6 +1514,10 @@ CGameMenu *CBasePanel::RecursiveLoadGameMenu(KeyValues *datafile)
 //-----------------------------------------------------------------------------
 void CBasePanel::RunFrame()
 {
+#ifdef __wasi__
+    extern void BmsUpdateLan();
+    BmsUpdateLan();
+#endif
 	InvalidateLayout();
 	vgui::GetAnimationController()->UpdateAnimations( engine->Time() );
 
@@ -3200,7 +3209,12 @@ void CBasePanel::OnOpenBenchmarkDialog()
 //-----------------------------------------------------------------------------
 void CBasePanel::OnOpenServerBrowser()
 {
+#ifdef __wasi__
+    extern void BmsOpenLan(vgui::Panel*);
+    BmsOpenLan(this);
+#else
 	g_VModuleLoader.ActivateModule("Servers");
+#endif
 }
 
 //-----------------------------------------------------------------------------

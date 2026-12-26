@@ -7,7 +7,11 @@
 #ifndef BMS_WIN32
 #include "tier1/KeyValues.h"
 #endif
+#ifdef __wasi__
+#include "tier1/UtlStringMap.h"
+#else
 #include "tier1/utlstringmap.h"
+#endif
 #include "tier1/fmtstr.h"
 #include "tier1/convar.h"
 #include "tier1/strtools.h"
@@ -114,7 +118,13 @@ void CGameTypes::ParseCampaignFromFile( const char *pszFile, bool bBuiltIn, uint
 	KeyValues *pCampaign = new KeyValues( "Campaign" );
 	KeyValues::AutoDelete autodelete_pCampaign( pCampaign );
 
+#if defined(__wasi__)
+    extern bool BmsReadCampaign(IFileSystem*, KeyValues*);
+    const bool current = bBuiltIn && !g_pFileSystem->FileExists(pszFile, "GAME");
+    if(!(current ? BmsReadCampaign(g_pFileSystem, pCampaign) : pCampaign->LoadFromFile(g_pFileSystem, pszFile)))
+#else
 	if ( !pCampaign->LoadFromFile( g_pFileSystem, pszFile ) )
+#endif
 	{
 		Warning( "CampaignManager:  Campaign file \"%s\" is malformed, failed to parse.\n", pszFile );
 		return;

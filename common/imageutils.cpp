@@ -64,7 +64,11 @@ extern void longjmp( jmp_buf, int ) __attribute__((noreturn));
 #include "jpeglib/jpeglib.h"
 #undef JPEGLIB_USE_STDIO
 
+#ifdef BMS_EXTERNAL_PNG
+#include <png.h>
+#else
 #include "libpng/png.h"
+#endif
 
 #include <setjmp.h>
 

@@ -2633,7 +2633,9 @@ bool	GLMDetectOGLP( void )
 #include <sys/types.h>  
 #ifndef _WIN32
 	#include <unistd.h>  
-	#include <sys/sysctl.h>  
+#ifdef OSX
+	#include <sys/sysctl.h>
+#endif
 #endif
 
 // From Technical Q&A QA1361  
@@ -3117,7 +3119,7 @@ void	GLMSetIndent( int indent )
 char sg_pPIXName[128];
 
 
-#ifndef OSX
+#if !defined(OSX) && !defined(__wasi__)
 ConVar gl_telemetry_gpu_pipeline_flushing( "gl_telemetry_gpu_pipeline_flushing", "0" );
 
 class CGPUTimestampManager
@@ -3725,7 +3727,7 @@ static uint g_nPIXEventIndex;
 
 void GLMBeginPIXEvent( const char *str )
 {
-#ifndef OSX
+#if !defined(OSX) && !defined(__wasi__)
 	char szName[1024];
 	V_snprintf( szName, sizeof( szName ), "[ID:%u FR:%u] %s", g_nPIXEventIndex, g_GPUTimestampManager.GetCurFrame(), str );
 	const char *p = tmDynamicString( TELEMETRY_LEVEL2, szName ); //p can be null if tm is getting shut down
@@ -3749,7 +3751,7 @@ void GLMBeginPIXEvent( const char *str )
 
 void GLMEndPIXEvent( void )
 {
-#ifndef OSX
+#if !defined(OSX) && !defined(__wasi__)
 	g_GPUTimestampManager.EndZone();
 #endif
 

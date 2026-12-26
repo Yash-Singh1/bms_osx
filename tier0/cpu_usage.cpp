@@ -124,9 +124,13 @@ float GetCPUUsage()
 
 float GetCPUUsage() 
 {
+#ifdef __wasi__
+    return 0.0f;
+#else
 	double loadavg[3];
 
 	getloadavg( loadavg, 3 );
 	return loadavg[0];
+#endif
 }
 #endif //POSIX

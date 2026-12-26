@@ -1567,6 +1567,16 @@ void CNewRenderer::SetupShadowAtlas()
 			flMedium = flScale * 512.0f;
 			flHigh = flScale * 1024.0f;
 		}
+#if defined(__wasi__)
+		// keep the shadow tiles and their atlas at the same scale on smaller hosts.
+		const int nLimit = min( g_pMaterialSystemHardwareConfig->MaxTextureWidth(), g_pMaterialSystemHardwareConfig->MaxTextureHeight() );
+		while ( nAtlasSize > nLimit && nAtlasSize > 32 ) {
+			nAtlasSize >>= 1;
+			flLow      *= 0.5f;
+			flMedium   *= 0.5f;
+			flHigh     *= 0.5f;
+		}
+#endif
 		m_nShadowAtlasWidth = nAtlasSize;
 		m_nShadowAtlasHeight = nAtlasSize;
 		m_flShadowSlotUV[0] = 0.03125f;

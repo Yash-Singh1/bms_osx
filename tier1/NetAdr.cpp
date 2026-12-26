@@ -19,7 +19,9 @@
 typedef int socklen_t;
 #elif !defined( _X360 )
 #include <netinet/in.h> // ntohs()
+#ifndef __wasi__
 #include <netdb.h>		// gethostbyname()
+#endif
 #include <sys/socket.h>	// getsockname()
 #endif
 
@@ -317,7 +319,7 @@ bool netadr_t::SetFromString( const char *pch, bool bUseDNS )
 	// dgoodenough - since this is skipped on X360, seems reasonable to skip as well on PS3
 	// PS3_BUILDFIX
 	// FIXME - Leap of faith, this works without asserting on X360, so I assume it will on PS3
-#if !defined( _X360 ) && !defined( _PS3 )
+#if !defined( _X360 ) && !defined( _PS3 ) && !defined(__wasi__)
 		// Null out the colon if there is one
 		char *pchColon = strchr( address, ':' );
 		if ( pchColon )

@@ -2376,6 +2376,7 @@ CON_COMMAND( sv_dump_edicts, "Display a list of edicts allocated on the server."
 	Msg( "FreeEdicts: %d\n\n", sv.free_edicts );
 }
 
+#ifndef __wasi__
 // make valve_ds only?
 CON_COMMAND_F( memory_list, "dump memory list (linux only)", FCVAR_CHEAT )
 {
@@ -2398,6 +2399,7 @@ CON_COMMAND_F( memory_diff, "show memory stats relative to snapshot", FCVAR_CHEA
 {
 	DumpChangedMemory( 64 * 1024 );
 }
+#endif
 
 //-----------------------------------------------------------------------------
 // 

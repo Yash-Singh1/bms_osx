@@ -2,12 +2,15 @@
 
 //IVP_EXPORT_PUBLIC
 
-#ifndef _IVP_U_TYPES_INCLUDED
+#ifndef BMS_OSX_IVP_IVP_UTILITY_IVU_TYPES_HXX
+#define BMS_OSX_IVP_IVP_UTILITY_IVU_TYPES_HXX
 #define _IVP_U_TYPES_INCLUDED
 
 #ifdef _LINUX
 	#include <signal.h>
+#ifndef __wasi__
 #define IVP_PIII
+#endif
 #endif
 
 #ifdef WIN32
@@ -365,6 +368,4 @@ IVP_FLOAT ivp_rand();		// returns [0 .. 1]
 //#define HAVOK_MOPP
 #endif // HAVOK_MOPP
 			   
-#endif
-
-
+#endif // BMS_OSX_IVP_IVP_UTILITY_IVU_TYPES_HXX

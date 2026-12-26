@@ -272,7 +272,7 @@ extern "C" void __cdecl FailSafe( unsigned int uStructuredExceptionCode, struct 
 
 #endif
 
-#if defined( POSIX )
+#if defined(POSIX) && !defined(__wasi__)
 
 static sigjmp_buf g_mark;
 static void posix_signal_handler( int i )
@@ -381,7 +381,9 @@ public:
 				// Bump up the number and report the crash. This should be something
 				//  like 232251 (instead of 232250). 232251 is for the TF2 Windows client,
 				//  but we actually report those crashes under ID 440, so this should be ok.
+#ifndef __wasi__
 				SteamAPI_SetBreakpadAppID( AppId + 1 );
+#endif
 			}
 		}
 
@@ -392,7 +394,7 @@ public:
 		// warning C4535: calling _set_se_translator() requires /EHa
 		#pragma warning( suppress : 4535 )
 		_se_translator_function curfilter = _set_se_translator( &FailSafe );
-#elif defined( POSIX )
+#elif defined(POSIX) && !defined(__wasi__)
 		// Only need to worry about this function crashing when we're dealing with a real crash.
 		__sighandler_t curfilter = bRealCrash ? signal( SIGSEGV, posix_signal_handler ) : 0;
 #endif
@@ -489,7 +491,7 @@ public:
 		
 #ifdef IS_WINDOWS_PC
 		_set_se_translator( curfilter );
-#elif defined( POSIX )
+#elif defined(POSIX) && !defined(__wasi__)
 		if ( bRealCrash )
 			signal( SIGSEGV, curfilter );
 #endif
@@ -881,7 +883,7 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t& 
 	// Update minidump info if we have more information than before
 	//
 
-#ifndef NO_STEAM
+#if !defined(NO_STEAM) && !defined(__wasi__)
 	// If -nobreakpad was specified or we found metamod or sourcemod, don't register breakpad.
 	bool bUseBreakpad = !CommandLine()->FindParm( "-nobreakpad" ) && ( !bDedicated || !IsSourceModLoaded() );
 	AppId_t BreakpadAppId = bDedicated ? VerInfo.ServerAppID : VerInfo.AppID;
@@ -1103,7 +1105,7 @@ void CEngineAPI::SetStartupInfo( StartupInfo_t &info )
 	// Copy off all the startup info
 	m_StartupInfo = info;
 
-#if !defined( SWDS )
+#if !defined(SWDS) && !defined(__wasi__)
 	// turn on the Steam3 API early so we can query app data up front
 	TRACEINIT( Steam3Client().Activate(), Steam3Client().Shutdown() );
 	if ( !SteamAPI_IsSteamRunning() )

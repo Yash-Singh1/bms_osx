@@ -83,7 +83,7 @@ int64 CReliableTimer::GetPerformanceCountNow()
 	uint64 ulNow;
 	SYS_TIMEBASE_GET( ulNow );
 	return ulNow;
-#elif defined(OSX)
+#elif defined(OSX) || defined(__wasi__)
 	return Plat_Rdtsc();
 #else
 	uint64 un64;

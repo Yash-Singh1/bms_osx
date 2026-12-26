@@ -95,6 +95,48 @@ void* CreateInterface( const char *pName, int *pReturnCode )
 
 
 
+#if defined(__wasi__)
+// each component has its own InterfaceReg list. The executable supplies a
+// registry of their factories instead of opening native dynamic libraries.
+extern "C" CSysModule*       bms_open_module(const char* name);
+extern "C" CreateInterfaceFn bms_factory(CSysModule* module);
+
+void*             GetModuleHandle(const char* name)                 {
+    return bms_open_module(name);
+}
+
+bool              Sys_IsDebuggerPresent()                           {
+    return false;
+}
+
+bool              Sys_RunningWithDebugModules()                      {
+    return false;
+}
+
+HMODULE           Sys_LoadLibrary(const char* name, Sys_Flags)       {
+    return reinterpret_cast<HMODULE>(bms_open_module(name));
+}
+
+CSysModule*       Sys_LoadModule(const char* name, Sys_Flags)        {
+    return bms_open_module(name);
+}
+
+void              Sys_UnloadModule(CSysModule*)                      {
+    // static modules live as long as the WASI instance.
+}
+
+CreateInterfaceFn Sys_GetFactory(CSysModule* module)                 {
+    return bms_factory(module);
+}
+
+CreateInterfaceFn Sys_GetFactoryThis()                               {
+    return &CreateInterfaceInternal;
+}
+
+CreateInterfaceFn Sys_GetFactory(const char* name)                   {
+    return bms_factory(bms_open_module(name));
+}
+#else
 #ifdef POSIX
 // Linux doesn't have this function so this emulates its functionality
 void *GetModuleHandle(const char *name)
@@ -514,6 +556,8 @@ CreateInterfaceFn Sys_GetFactory( const char *pModuleName )
 	return (CreateInterfaceFn)( Sys_GetProcAddress( pModuleName, CREATEINTERFACE_PROCNAME ) );
 #endif
 }
+
+#endif // __wasi__
 
 //-----------------------------------------------------------------------------
 // Purpose: get the interface for the specified module and version

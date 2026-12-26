@@ -2729,6 +2729,13 @@ void CL_GetMainMenuBackgroundImage( char *pOutBuffer, int nOutBufferSize )
 //-----------------------------------------------------------------------------
 void CL_CheckToDisplayStartupMenus( const CCommand &args )
 {
+#ifdef __wasi__
+    // loading a full background BSP can exhaust the guest heap before
+    // the first interactive frame. Keep the static artwork by default.
+    if(!CommandLine()->CheckParm("-forcestartupmenu") && args.ArgC() == 1) {
+        return;
+    }
+#endif
 	if ( CL_ShouldLoadBackgroundLevel( args ) )
 	{
 		char szBackgroundName[_MAX_PATH];
@@ -2991,7 +2998,10 @@ ConVar cl_language( "cl_language", "english", FCVAR_USERINFO, "Language (from HK
 #endif
 void CL_InitLanguageCvar()
 {
-#ifdef OSX
+#if defined(__wasi__)
+    const char* text = CommandLine()->ParmValue("-language", "english");
+    cl_language.SetValue(!V_stricmp(text, "russian") ? "russian" : "english");
+#elif defined(OSX)
 	// The Mac launcher can select text independently of Steam's UI language.
 	const char *pLanguage = CommandLine()->ParmValue( "-language", "" );
 	if ( !pLanguage[0] && Steam3Client().SteamUtils() )
@@ -3072,11 +3082,13 @@ void CL_Init (void)
 	CL_InitLanguageCvar();
 	CL_InitCloudSettingsCvar();
 
+#ifndef __wasi__
 	if ( !g_pWorkshop )
 	{
 		g_pWorkshop = new CBlackMesaWorkshopClient();
 		g_pWorkshop->Initialize();
 	}
+#endif
 }
 
 //-----------------------------------------------------------------------------

@@ -203,8 +203,14 @@ void CCreateMultiplayerGameServerPage::LoadMaps( const char *pszPathID )
 		if ( !Q_stricmp( mapname, "credits" ) )
 			goto nextFile;
 
+#ifdef __wasi__
+        if(Q_strnicmp(mapname, "dm_", 3)) {
+            goto nextFile;
+        }
+#else
 		if ( !Q_strncmp( "map", "bm_c", 3 ) )
 			goto nextFile;
+#endif
 
 
 

@@ -8,7 +8,9 @@
 #elif POSIX
 #include <sys/types.h>
 #include <sys/socket.h>
+#ifndef __wasi__
 #include <netdb.h>
+#endif
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <errno.h>

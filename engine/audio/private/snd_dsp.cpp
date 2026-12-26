@@ -699,7 +699,12 @@ typedef int fix20int;
 
 typedef void * (*prc_Param_t)( void *pprc );					// individual processor allocation functions
 typedef int (*prc_GetNext_t) ( void *pdata, int x );			// get next function for processor
+#ifdef __wasi__
+// the batch processors all return void. WebAssembly checks the result type at call_indirect.
+typedef void (*prc_GetNextN_t)(void* data, portable_samplepair_t* buffer, int count, int op);
+#else
 typedef int (*prc_GetNextN_t) ( void *pdata,  portable_samplepair_t *pbuffer, int SampleCount, int op);	// batch version of getnext
+#endif
 typedef void (*prc_Free_t) ( void *pdata );						// free function for processor
 typedef void (*prc_Mod_t) (void *pdata, float v);				// modulation function for processor	
 

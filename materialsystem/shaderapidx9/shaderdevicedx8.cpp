@@ -892,7 +892,7 @@ bool CShaderDeviceMgrDx8::ComputeCapsFromD3D( HardwareCaps_t *pCaps, int nAdapte
 #ifdef OSX
 			if ( pVendorID )
 #else
-			if ( pVendorID > 0 )
+			if ( pVendorID != nullptr )
 #endif
 			{
 				ident.VendorId = nVendorID;

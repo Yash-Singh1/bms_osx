@@ -10,6 +10,9 @@
 #include "tier0/memalloc.h"
 #include "tier0/dbg.h"
 #include <algorithm>
+#ifdef __wasi__
+#include <cstdlib>
+#endif
 #include <vector>
 
 #include <sys/time.h>
@@ -587,6 +590,8 @@ PLATFORM_INTERFACE bool Is64BitOS()
 {
 #if defined OSX
 	return true;
+#elif defined(__wasi__)
+    return sizeof(void*) == 8;
 #elif defined LINUX
 	FILE *pp = popen( "uname -m", "r" );
 	if ( pp != NULL )
@@ -660,15 +665,19 @@ PLATFORM_INTERFACE void Plat_BeginWatchdogTimer( int nSecs )
 	if ( nSecs )
 	{
 		s_WatchdogTime = nSecs;
+#ifndef __wasi__
 		signal( SIGALRM, WatchDogHandler );
 		alarm( nSecs );
+#endif
 	}
 }
 
 PLATFORM_INTERFACE void Plat_EndWatchdogTimer( void )
 {
+#ifndef __wasi__
 	alarm( 0 );
 	signal( SIGALRM, SIG_DFL );
+#endif
 	s_WatchdogTime = 0;
 }
 

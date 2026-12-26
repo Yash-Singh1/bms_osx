@@ -48,7 +48,7 @@
 // Black Mesa tier1 (checksum_md5.cpp); not declared in our tier1 headers yet.
 void MD5_ToBase36( const unsigned char *pDigest, char *pszOut );
 
-#ifdef _LINUX
+#if defined(_LINUX) && !defined(__wasi__)
 #include <GL/glx.h>
 #endif
 
@@ -301,7 +301,7 @@ static bool CheckOpenGLExtension_internal(const char *ext, const int coremajor, 
 				return false;
 			}
 		}
-#elif !defined ( OSX )
+#elif !defined(OSX) && !defined(__wasi__)
 		if (!ptr)
 		{
 			static CDynamicFunctionOpenGL< true, Display *( APIENTRY *)( ), Display* > glXGetCurrentDisplay("glXGetCurrentDisplay");

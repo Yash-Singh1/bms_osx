@@ -103,6 +103,9 @@ public:
 		if ( WritePath.IsEmpty() )
 		{
 			// use a safe name in the cwd
+#ifdef __wasi__
+            return INVALID_HANDLE_VALUE;
+#else
 			char *pBuffer = tmpnam( NULL );
 			if ( !pBuffer )
 			{
@@ -117,6 +120,7 @@ public:
 				pBuffer[strlen( pBuffer )-1] = '\0';
 			}
 			V_snprintf( tempFileName, sizeof( tempFileName ), "_%s.tmp", pBuffer );
+#endif
 		}
 		else
 		{
@@ -177,6 +181,9 @@ public:
 		if ( WritePath.IsEmpty() )
 		{
 			// use a safe name in the cwd
+#ifdef __wasi__
+            return INVALID_HANDLE_VALUE;
+#else
 			char *pBuffer = tmpnam( NULL );
 			if ( !pBuffer )
 			{
@@ -191,6 +198,7 @@ public:
 				pBuffer[strlen( pBuffer )-1] = '\0';
 			}
 			V_snprintf( tempFileName, sizeof( tempFileName ), "_%s.tmp", pBuffer );
+#endif
 		}
 		else
 		{

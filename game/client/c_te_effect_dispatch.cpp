@@ -12,7 +12,11 @@
 #include "effect_dispatch_data.h"
 #include "c_te_effect_dispatch.h"
 #include "tier1/KeyValues.h"
+#ifdef __wasi__
+#include "tier1/UtlStringMap.h"
+#else
 #include "tier1/utlstringmap.h"
+#endif
 #include "datacache/iprecachesystem.h"
 #include "toolframework_client.h"
 #include "tier0/vprof.h"

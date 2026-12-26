@@ -126,10 +126,12 @@ CGLMProgram::CGLMProgram( GLMContext *ctx, EGLMProgramType type )
 	m_nNumUsedSamplers = GLM_SAMPLER_COUNT;
 	m_maxVertexAttrs = kGLMVertexAttributeIndexMax;
 
+#ifndef __wasi__
 	// create an ARB vp/fp program object name.  No need to bind it yet.
 	GLMShaderDesc *arbDesc = &m_descs[ kGLMARB ];
 	Assert(gGL);
 	gGL->glGenProgramsARB( 1, &arbDesc->m_object.arb );
+#endif
 
 #ifndef OSX
 	// create a GLSL shader object.
@@ -157,6 +159,7 @@ CGLMProgram::~CGLMProgram( )
 {
 	m_ctx->CheckCurrent();
 	
+#ifndef __wasi__
 	// if there is an arb program, delete it
 	GLMShaderDesc *arbDesc = &m_descs[ kGLMARB ];
 	if (arbDesc->m_object.arb)
@@ -165,6 +168,7 @@ CGLMProgram::~CGLMProgram( )
 		arbDesc->m_object.arb = 0;
 	}
 	
+#endif
 	// if there is a GLSL shader, delete it
 	GLMShaderDesc *glslDesc = &m_descs[kGLMGLSL];
 	if (glslDesc->m_object.glsl)
@@ -290,6 +294,12 @@ void	CGLMProgram::SetProgramText( char *text )
 		
 		sections.GetSection( i, &subtextOffset, &subtextLength, &markerIndex );
 
+#ifdef __wasi__
+        // the WASI renderer consumes GLSL sections exclusively.
+        if(markerIndex == kGLMARBVertex || markerIndex == kGLMARBFragment) {
+            continue;
+        }
+#endif
 		// act on the section
 		GLMShaderDesc *desc = NULL;
 		switch( m_type )
@@ -404,6 +414,10 @@ void	CGLMProgram::Compile( EGLMProgramLang lang )
 	
 	switch( lang )
 	{
+#ifdef __wasi__
+        case kGLMARB:
+            return;
+#else
 		case kGLMARB:
 		{
 			GLMShaderDesc *arbDesc;
@@ -451,6 +465,7 @@ void	CGLMProgram::Compile( EGLMProgramLang lang )
 		}
 		break;
 
+#endif
 		case kGLMGLSL:
 		{
 			GLMShaderDesc *glslDesc;
@@ -460,6 +475,7 @@ void	CGLMProgram::Compile( EGLMProgramLang lang )
 			GLenum glslStage = GLMProgTypeToGLSLEnum( m_type );
 			glslStage;
 #ifndef OSX
+#ifndef __wasi__
 			// there's no binding to do for GLSL.  but make sure no ARB stuff is bound for tidiness.
 			glSetEnable( GL_VERTEX_PROGRAM_ARB, false );
 			glSetEnable( GL_FRAGMENT_PROGRAM_ARB, false );	// add check errors on these
@@ -467,6 +483,7 @@ void	CGLMProgram::Compile( EGLMProgramLang lang )
 			gGL->glBindProgramARB( GL_VERTEX_PROGRAM_ARB, 0 );
 			gGL->glBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, 0 );
 
+#endif
 			// no GLSL program either
 			gGL->glUseProgram(0);
 #endif
@@ -660,6 +677,10 @@ bool CGLMProgram::CheckValidity( EGLMProgramLang lang )
 
 	switch(lang)
 	{
+#ifdef __wasi__
+        case kGLMARB:
+            return false;
+#else
 		case kGLMARB:
 		{
 			GLMShaderDesc *arbDesc;
@@ -727,6 +748,7 @@ bool CGLMProgram::CheckValidity( EGLMProgramLang lang )
 		}
 		break;
 		
+#endif
 		case kGLMGLSL:
 		{
 			GLMShaderDesc *glslDesc;
@@ -1152,6 +1174,9 @@ bool CGLMShaderPair::SetProgramPair( CGLMProgram *vp, CGLMProgram *fp )
 	const bool bUseBinaryCache = !workerStages && gGL->m_bHave_GL_ARB_get_program_binary &&
 		gGL->glProgramBinary && gGL->glGetProgramBinary &&
 		( CommandLine()->FindParm( "-gldisablebinarycache" ) == 0 );
+#elif defined(__wasi__)
+    // compiled driver binaries belong to the host GPU, not the portable module.
+    constexpr bool bUseBinaryCache = false;
 #else
 	static bool bUseBinaryCache = (CommandLine()->FindParm( "-gldisablebinarycache" ) == 0);
 #if defined( __linux__ ) && defined( __i386__ )

@@ -2539,6 +2539,19 @@ CAudioSourceCache::SearchPathCache *CAudioSourceCache::CreateCacheForSearchPath(
 		eOutOfDateMethod = UTL_CACHED_FILE_USE_TIMESTAMP;
 	}
 
+#ifdef __wasi__
+    // the VPKs are mounted read-only. Use one local audio cache per mount.
+    if(!V_strncmp(szCacheName, "/data/", 6)) {
+        char local[MAX_PATH + 32];
+        V_strcpy_safe(local, szCacheName + 6);
+        for(char* c = local; *c; ++c) {
+            if(*c == '/') {
+                *c = '_';
+            }
+        }
+        V_snprintf(szCacheName, sizeof(szCacheName), "/saves/%s", local);
+    }
+#endif
 	return new SearchPathCache( szCacheName, szSearchPath, eOutOfDateMethod );
 }
 
@@ -2658,7 +2671,7 @@ CAudioSourceCache::SearchPathCache *CAudioSourceCache::LookUpCacheEntry( const c
 	}
 
 	// now try to figure out which search path this corresponds to
-#if defined( OSX )
+#if defined( OSX ) || defined( __wasi__ )
 	// A file inside "<mod>/x.vpk/" also starts with "<mod>/", the folder holding the VPK. Blue Shift's gameinfo lists its
 	// folder before its VPKs, so the first match was the folder's cache, which checks entries by file time; that is 0 for
 	// any file in a VPK, so an entry it did not already have was never built and the sound failed to load. Take the most
